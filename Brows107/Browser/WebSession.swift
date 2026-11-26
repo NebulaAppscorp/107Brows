@@ -49,7 +49,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             }
             refreshNavigationState(from: hostName)
             hideScrollEdges(hostName.scrollView)
-            syncTopScrollInset(for: hostName)
+            syncTopScrollInsets(for: hostName)
             return hostName
         }
         let webConfig = WKWebViewConfiguration()
@@ -64,8 +64,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         hostName.uiDelegate = self
         hostName.scrollView.delegate = self
         hostName.scrollView.contentInsetAdjustmentBehavior = .never
-        hostName.scrollView.contentInset.bottom = 96
-        hostName.scrollView.verticalScrollIndicatorInsets.bottom = 96
+        syncTopScrollInsets(for: hostName)
         hostName.isOpaque = false
         hostName.backgroundColor = .clear
         hostName.tintColor = UIColor(Palette.brandInk)
@@ -180,7 +179,6 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         pageText = ""
         readerActive = false
         (webView as? BrowsWebView)?.sampledPageColor = nil
-        (webView as? BrowsWebView)?.topBleedUnlocked = false
         pageUsesLightBackground = false
         if vaultRef?.launchScenario == nil { vaultRef?.blockedTally = 0 }
     }
@@ -198,47 +196,13 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard let webView = liveWebView, scrollView == webView.scrollView else { return }
         hideScrollEdges(scrollView)
-        let comfort = comfortTopInset(for: webView)
         let topEdge = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
         let pastScrollThreshold = topEdge > 12
         if isScrolled != pastScrollThreshold { isScrolled = pastScrollThreshold }
-        if let brows = webView as? BrowsWebView, comfort > 0 {
-            let restOffset = -comfort
-            if !brows.topBleedUnlocked, scrollView.contentOffset.y > restOffset + 8 {
-                brows.topBleedUnlocked = true
-                syncTopScrollInset(for: webView)
-            } else if brows.topBleedUnlocked, topEdge <= 2, !scrollView.isDragging, !scrollView.isDecelerating {
-                brows.topBleedUnlocked = false
-                syncTopScrollInset(for: webView)
-            }
-        }
         let sampleInstant = CFAbsoluteTimeGetCurrent()
         guard sampleInstant - lastTopColorCapture > 0.3 else { return }
         lastTopColorCapture = sampleInstant
         capturePageColor(webView)
-    }
-
-    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
-        guard !decelerate else { return }
-        finishTopBleedIfNeeded(scrollView)
-    }
-
-    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
-        finishTopBleedIfNeeded(scrollView)
-    }
-
-    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
-        finishTopBleedIfNeeded(scrollView)
-    }
-
-
-    // finish top bleed if needed
-    private func finishTopBleedIfNeeded(_ scrollView: UIScrollView) {
-        guard let webView = liveWebView, scrollView == webView.scrollView else { return }
-        let topEdge = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
-        guard topEdge <= 2, let brows = webView as? BrowsWebView, brows.topBleedUnlocked else { return }
-        brows.topBleedUnlocked = false
-        syncTopScrollInset(for: webView)
     }
 
     // hide scroll edges
@@ -257,9 +221,8 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         refreshNavigationState(from: webView)
         if vaultRef?.launchScenario == "page-scroll" { webView.evaluateJavaScript("window.scrollTo(0, 240)") }
         if let linkURL = webView.url { vaultRef?.logVisit(headingText: webView.title ?? "", url: linkURL) }
-        (webView as? BrowsWebView)?.topBleedUnlocked = false
-        syncTopScrollInset(for: webView)
-        capturePageColor(webView) 
+        syncTopScrollInsets(for: webView)
+        capturePageColor(webView)
         if showFind, !findText.isEmpty { searchInPage(findText) }
     }
 
@@ -290,50 +253,29 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         }
     }
 
-    /// Top inset at scroll rest so content starts below the Dynamic Island; cleared while `topBleedUnlocked` while scrolling.
-    private func comfortTopInset(for webView: WKWebView) -> CGFloat {
+    private func scrollSafeTop(for webView: WKWebView) -> CGFloat {
         webView.window?.safeAreaInsets.top ?? 0
     }
 
-    // Keeps content below the floating address bar. (recieves the inset from the chrome)
-    func syncTopScrollInset(for webView: WKWebView) {
+    /// Top inset stays on for the life of the scroll view. Resting offset is `-inset` (content below the island); scrolling increases offset so the page can reach the physical top. Offset is shifted only when the inset value itself changes, so back/forward restoration is left alone.
+    func syncTopScrollInsets(for webView: WKWebView) {
         let scroll = webView.scrollView
-        let indicatorTop = webView.window?.safeAreaInsets.top ?? 0
-        if abs(scroll.verticalScrollIndicatorInsets.top - indicatorTop) > 0.5 {
-            scroll.verticalScrollIndicatorInsets.top = indicatorTop
+        let bottomChrome: CGFloat = 96
+        if abs(scroll.contentInset.bottom - bottomChrome) > 0.5 {
+            scroll.contentInset.bottom = bottomChrome
         }
-        let comfort = comfortTopInset(for: webView)
-        let topEdge = scroll.contentOffset.y + scroll.adjustedContentInset.top
-        let atTop = topEdge <= 2
-        let userIdle = !scroll.isTracking && !scroll.isDragging && !scroll.isDecelerating
-        let brows = webView as? BrowsWebView
-        if brows?.topBleedUnlocked == true {
-            if atTop, userIdle {
-                brows?.topBleedUnlocked = false
-            } else {
-                if scroll.contentInset.top > 0.5 {
-                    let delta = scroll.contentInset.top
-                    scroll.contentInset.top = 0
-                    let y = scroll.contentOffset.y + delta
-                    scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: y), animated: false)
-                }
-                return
-            }
+        if abs(scroll.verticalScrollIndicatorInsets.bottom - bottomChrome) > 0.5 {
+            scroll.verticalScrollIndicatorInsets.bottom = bottomChrome
         }
-        guard comfort > 0 else {
-            if scroll.contentInset.top > 0.5 { scroll.contentInset.top = 0 }
-            return
+        let safeTop = scrollSafeTop(for: webView)
+        if abs(scroll.verticalScrollIndicatorInsets.top - safeTop) > 0.5 {
+            scroll.verticalScrollIndicatorInsets.top = safeTop
         }
-        if abs(scroll.contentInset.top - comfort) > 0.5 {
-            scroll.contentInset.top = comfort
-        }    
-        let restY = -comfort
-        if userIdle, atTop {
-            if abs(scroll.contentOffset.y - restY) > 0.5 {
-                scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: restY), animated: false)
-            }
-        } else if !scroll.isTracking, !scroll.isDragging, !scroll.isDecelerating, scroll.contentOffset.y > restY + 0.5, atTop {
-            scroll.contentOffset.y = restY
+        let delta = safeTop - scroll.contentInset.top
+        guard abs(delta) > 0.5 else { return }
+        UIView.performWithoutAnimation {
+            scroll.contentInset.top = safeTop
+            scroll.contentOffset.y -= delta
         }
     }
 
@@ -371,6 +313,8 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             else { return }
             guard webView == liveWebView else { return }
             (webView as? BrowsWebView)?.sampledPageColor = color
+            webView.underPageBackgroundColor = color
+            webView.scrollView.backgroundColor = color
             pageUsesLightBackground = UIColorProbe.isLightBackground(color)
             webView.superview?.setNeedsLayout()
         }

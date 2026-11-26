@@ -26,7 +26,7 @@ struct WebPageView: UIViewRepresentable {
     }
 }
 
-/// SwiftUI keeps the representable inside the safe area. The web view is stretched to the window and ancestors are unclipped so the page covers the status bar and the home indicator. The page’s own background fills that area, so there is no empty band.  
+/// Full-bleed web view. Top `contentInset` stays constant: rest sits below the island, scroll reaches the screen edge.  
 final class PageBleedBox: UIView {
     weak var webSessionRef: WebSession?
     private weak var webLane: WKWebView?
@@ -71,7 +71,7 @@ final class PageBleedBox: UIView {
         unclipToWindowIfNeeded(hostWindow) 
         stretchWebLaneToWindow(webLane, hostWindow)
         clearWebLaneChrome(webLane)
-        webSessionRef?.syncTopScrollInset(for: webLane)
+        webSessionRef?.syncTopScrollInsets(for: webLane)
     }
 
     // unclip to window if needed
@@ -86,7 +86,6 @@ final class PageBleedBox: UIView {
         }
     }
 
-    // Stretch web lane to window
     private func stretchWebLaneToWindow(_ webLane: WKWebView, _ hostWindow: UIWindow) {
         let target = convert(hostWindow.bounds, from: hostWindow)
         if !webLane.frame.almostEqual(to: target) {
@@ -114,8 +113,6 @@ final class BrowsWebView: WKWebView {
     var lookUpHandler: (() -> Void)?
     var allowsExplain: (() -> Bool)?
     var sampledPageColor: UIColor?
-    /// While true, the comfort top inset is off so mid-page scroll is not fighting insets. Cleared at rest on top.
-    var topBleedUnlocked = false
 
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
