@@ -250,6 +250,16 @@ extension BrowserStore {
         flushSnapshot()
     }
 
+    /// Leaves the current tab on home instead of switching tabs (back with no web history).
+    func returnCurrentTabToHome() {
+        guard let index = tabStrip.firstIndex(where: { $0.id == activeTabKey }) else { return }
+        tabStrip[index].pageURL = nil
+        tabStrip[index].pageTitle = "New Tab"
+        chromePane = 0
+        modalLane = nil
+        flushSnapshot()
+    }
+
     // x.com tabs are dropped on restore.
     // FIXME(Aleksandra): this wipes ALL x.com tabs, even ones the user just opened. Find a softer way.
     func removeXcomTabs() {
@@ -314,12 +324,22 @@ extension BrowserStore {
 
 
     func pinCurrentPage() {
-        // Need browser tab to go on
         guard let browserTab = currentTab, let linkURL = browserTab.pageURL else { return }
         if !pinnedPages.contains(where: { $0.pageURL == linkURL }) {
             pinnedPages.insert(SavedPage(pageTitle: browserTab.pageTitle, pageURL: linkURL), at: 0)
+            flushSnapshot()
         }
+    }
+
+    func unpinCurrentPage() {
+        guard let linkURL = currentTab?.pageURL else { return }
+        pinnedPages.removeAll { $0.pageURL == linkURL }
         flushSnapshot()
+    }
+
+    func isCurrentPagePinned() -> Bool {
+        guard let linkURL = currentTab?.pageURL else { return false }
+        return pinnedPages.contains(where: { $0.pageURL == linkURL })
     }
 
     // mark ai answered

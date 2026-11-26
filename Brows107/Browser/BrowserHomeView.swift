@@ -279,7 +279,9 @@ extension BrowserHomeView {
 struct BrowserMenuAction: Identifiable {
     let headingText: String
     let menuGlyph: String
+    /// Bookmark tile: white glyph on brand fill when the page is already saved.
+    var pinActive = false
     var action: (() -> Void)? = nil
     var shareURL: URL? = nil
-    var id: String { headingText }
+    var id: String { headingText + menuGlyph }
 }

@@ -108,6 +108,9 @@ struct AppRootView: View {
             }
         }
         .preferredColorScheme(effectiveColorScheme)
+        .onOpenURL { linkURL in
+            vault.navigateInput(linkURL.absoluteString)
+        }
         // background goes behind everything
         .background { WindowColorScheme(windowScheme: effectiveColorScheme) }
         // overlay lives outside the layout

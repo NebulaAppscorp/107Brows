@@ -96,6 +96,20 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         refreshNavigationState(from: hostName)
     }
 
+    func stepBackOrHome() {
+        if let hostName = liveWebView, hostName.canGoBack {
+            hostName.goBack()
+            refreshNavigationState(from: hostName)
+            return
+        }
+        vaultRef?.returnCurrentTabToHome()
+        pageError = nil
+        navPending = false
+        readerActive = false
+        canStepBack = false
+        canGoForward = false
+    }
+
 
     // refreshes navigation state
     private func refreshNavigationState(from hostName: WKWebView) {
@@ -188,14 +202,14 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         let topEdge = scrollView.contentOffset.y + scrollView.adjustedContentInset.top
         let pastScrollThreshold = topEdge > 12
         if isScrolled != pastScrollThreshold { isScrolled = pastScrollThreshold }
-        if let brows = webView as? BrowsWebView {
-            if !brows.topBleedUnlocked, scrollView.contentOffset.y > -comfort + 10 {
+        if let brows = webView as? BrowsWebView, comfort > 0 {
+            let restOffset = -comfort
+            if !brows.topBleedUnlocked, scrollView.contentOffset.y > restOffset + 8 {
                 brows.topBleedUnlocked = true
                 syncTopScrollInset(for: webView)
-            } else if brows.topBleedUnlocked {
-                if topEdge <= 2 || scrollView.contentInset.top > 0.5 {
-                    syncTopScrollInset(for: webView)
-                }
+            } else if brows.topBleedUnlocked, topEdge <= 2, !scrollView.isDragging, !scrollView.isDecelerating {
+                brows.topBleedUnlocked = false
+                syncTopScrollInset(for: webView)
             }
         }
         let sampleInstant = CFAbsoluteTimeGetCurrent()
@@ -210,6 +224,10 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        finishTopBleedIfNeeded(scrollView)
+    }
+
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
         finishTopBleedIfNeeded(scrollView)
     }
 
@@ -272,10 +290,9 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         }
     }
 
-    /// Top content inset at rest: 0 — page bleeds under the status bar to the lower edge of the island (no black band).
+    /// Top inset at scroll rest so content starts below the Dynamic Island; cleared while `topBleedUnlocked` while scrolling.
     private func comfortTopInset(for webView: WKWebView) -> CGFloat {
-        _ = webView
-        return 0
+        webView.window?.safeAreaInsets.top ?? 0
     }
 
     // Keeps content below the floating address bar. (recieves the inset from the chrome)

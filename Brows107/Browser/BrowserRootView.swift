@@ -493,11 +493,14 @@ extension BrowserRootView {
         ]
         if let linkURL = vault.currentTab?.pageURL {
             actions.append(BrowserMenuAction(headingText: "Share", menuGlyph: "square.and.arrow.up", shareURL: linkURL))
+            let saved = vault.isCurrentPagePinned()
             actions.append(
                 BrowserMenuAction(
-                    headingText: "Add bookmark", menuGlyph: "bookmark",
+                    headingText: saved ? "Delete from bookmark" : "Add bookmark",
+                    menuGlyph: saved ? "bookmark.fill" : "bookmark",
+                    pinActive: saved,
                     action: {
-                        vault.pinCurrentPage()
+                        if saved { vault.unpinCurrentPage() } else { vault.pinCurrentPage() }
                         vault.modalLane = nil
                     }))
             actions.append(
@@ -554,10 +557,19 @@ extension BrowserRootView {
         VStack(spacing: 6) {
             Image(systemName: action.menuGlyph)
                 .font(.ui(18, weight: .medium))
-                .foregroundStyle(Color(uiColor: .label))
-                // size matches the mock
+                .foregroundStyle(action.pinActive ? Color.white : Color(uiColor: .label))
                 .frame(width: 46, height: 46)
-                .browsGlassBackground(radius: 14)
+                .background {
+                    Group {
+                        if action.pinActive {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.brandInk)
+                        } else {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(.clear)
+                                .browsGlassBackground(radius: 14)
+                        }
+                    }
+                }
             Text(action.headingText)
                 .font(.ui(10.5, weight: .regular))
                 .foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -653,14 +665,14 @@ extension BrowserRootView {
     // browser bottom bar
     private var browserBottomBar: some View {
         BrowserBottomBar(
-            canStepBack: (webLane.canStepBack && hasPage) || reviewShowsBackEnabled,
+            canStepBack: hasPage || reviewShowsBackEnabled,
             isPrivate: vault.incognito,
             isDark: !pageTopUsesLightColor && !vault.incognito,
             addressTitle: hasPage ? (vault.currentTab?.pageURL?.host ?? "") : "",
             addressSpinner: webLane.navPending,
             showsShield: vault.modalLane == .site,
             showsAI: showsAIOnBar,
-            onBack: { webLane.stepHistoryBack() },
+            onBack: { webLane.stepBackOrHome() },
             onAddress: {
                 omniboxDraft = vault.currentTab?.pageURL?.absoluteString ?? ""
                 vault.modalLane = .search

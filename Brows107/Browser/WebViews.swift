@@ -88,9 +88,7 @@ final class PageBleedBox: UIView {
 
     // Stretch web lane to window
     private func stretchWebLaneToWindow(_ webLane: WKWebView, _ hostWindow: UIWindow) {
-        let top = hostWindow.safeAreaInsets.top
-        let pageBounds = CGRect(x: 0, y: top, width: hostWindow.bounds.width, height: max(0, hostWindow.bounds.height - top))
-        let target = convert(pageBounds, from: hostWindow)
+        let target = convert(hostWindow.bounds, from: hostWindow)
         if !webLane.frame.almostEqual(to: target) {
             webLane.frame = target
         }
