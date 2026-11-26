@@ -589,7 +589,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Brows107/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "BreezeAI - AI Browser";
+				INFOPLIST_KEY_CFBundleDisplayName = "夸浏览器 AI Browser";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -616,7 +616,7 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Brows107/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "BreezeAI - AI Browser";
+				INFOPLIST_KEY_CFBundleDisplayName = "夸浏览器 AI Browser";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
