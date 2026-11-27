@@ -50,8 +50,6 @@
 	<string>Speak a search instead of typing it.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save images from websites to your photo library.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo from your library to search the web.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Speech is transcribed into the search field on this device.</string>
 	<key>NSUserTrackingUsageDescription</key>
