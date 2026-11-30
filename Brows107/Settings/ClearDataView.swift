@@ -56,7 +56,7 @@ struct ClearDataView: View {
                 Button {
                     self.confirm = true
                 } label: {
-                    Text(busy ? "Clearing…" : "Clear")
+                    Text(LocalizedStringKey(busy ? "Clearing…" : "Clear"))
                         .font(.ui(17, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
@@ -121,7 +121,7 @@ extension ClearDataView {
     // Clears toggle
     private func clearToggle(_ headingText: String, isOn: Binding<Bool>) -> some View {  
         Toggle(isOn: isOn) {
-            Text(headingText)
+            Text(LocalizedStringKey(headingText))
                 .font(.ui(17))
                 .browsExactLineHeight(22)
         }

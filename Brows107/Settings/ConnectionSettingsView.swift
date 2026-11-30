@@ -11,9 +11,9 @@
     /// Debug: edit the backend connection stored in the Keychain.
     struct ConnectionSettingsView: View {
         // local UI state
-        @State private var endpointDraft = APIVault.nebulaSandbox.baseEndpoint.absoluteString
+        @State private var endpointDraft = AppMetadata.nebulaBaseURL.absoluteString
         @State private var bearerDraft = ""
-        @State private var userIDDraft = APIVault.nebulaSandbox.remoteUserID
+        @State private var userIDDraft = ""
         @State private var appIDDraft = AppMetadata.shippingApplicationID
         @State private var linkEstablished = false
         @State private var settingsToast: String?
@@ -24,47 +24,53 @@
                         .autocorrectionDisabled().privacySensitive()
                     SecureField("Bearer token", text: $bearerDraft).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .privacySensitive()
-                    TextField("Apphud User ID", text: $userIDDraft).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    LabeledContent("Apphud User ID", value: userIDDraft.isEmpty ? "—" : userIDDraft)
                         .privacySensitive()
                     LabeledContent("App ID", value: AppMetadata.shippingApplicationID)
                 }
                 Section {
                     Button("Restore default (from app)") {
-                        do {
-                            try APIKeyVault.deleteFromKeychain() 
-                            APIBootstrap.primeAPIVault()
-                            reloadForm()    
-                            linkEstablished = true
-                            settingsToast = "Default Nebula connection restored."
-                        } catch {
-                            settingsToast = error.localizedDescription
+                        Task {
+                            do {
+                                let currentUserID = try await ApphudBootstrap.currentUserID()
+                                try APIKeyVault.deleteFromKeychain()
+                                try APIBootstrap.primeAPIVault(apphudUserID: currentUserID)
+                                reloadForm()
+                                linkEstablished = true
+                                settingsToast = String(localized: "Default Nebula connection restored.")
+                            } catch {
+                                settingsToast = error.localizedDescription
+                            }
                         }
                     }
                     Button("Save connection") {
-                        do {
-                            // link url must exist here
-                            guard let linkURL = URL(string: endpointDraft.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-                                throw APIError.misconfigured
-                            }
-                            let vaultDraft = APIVault(
-                                baseEndpoint: linkURL,
-                                bearerToken: bearerDraft.trimmingCharacters(in: .whitespacesAndNewlines),
-                                remoteUserID: userIDDraft.trimmingCharacters(in: .whitespacesAndNewlines),
-                                optionalAppID: AppMetadata.shippingApplicationID
-                            )
-                            try APIKeyVault.writeToKeychain(vaultDraft)
-                            bearerDraft = ""
-                            linkEstablished = true
-                            settingsToast = "Connection saved securely. You can now send a message from Chat."
-                        } catch { settingsToast = error.localizedDescription }
-                    }.disabled(endpointDraft.isEmpty || bearerDraft.isEmpty || userIDDraft.isEmpty)
+                        Task {
+                            do {
+                                guard let linkURL = URL(string: endpointDraft.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                                    throw APIError.misconfigured
+                                }
+                                let currentUserID = try await ApphudBootstrap.currentUserID()
+                                let vaultDraft = APIVault(
+                                    baseEndpoint: linkURL,
+                                    bearerToken: bearerDraft.trimmingCharacters(in: .whitespacesAndNewlines),
+                                    remoteUserID: currentUserID,
+                                    optionalAppID: AppMetadata.shippingApplicationID
+                                )
+                                try APIKeyVault.writeToKeychain(vaultDraft)
+                                userIDDraft = currentUserID
+                                bearerDraft = ""
+                                linkEstablished = true
+                                settingsToast = String(localized: "Connection saved securely. You can now send a message from Chat.")
+                            } catch { settingsToast = error.localizedDescription }
+                        }
+                    }.disabled(endpointDraft.isEmpty || bearerDraft.isEmpty)
                     if linkEstablished {
                         Button("Remove connection", role: .destructive) {
                             do {
                                 try APIKeyVault.deleteFromKeychain()
                                 linkEstablished = false
                                 bearerDraft = ""
-                                settingsToast = "Connection removed."
+                                settingsToast = String(localized: "Connection removed.")
                             } catch { settingsToast = error.localizedDescription }
                         }
                     }
@@ -76,7 +82,10 @@
             }
             .navigationTitle("Test connection").navigationBarTitleDisplayMode(.inline)
             .browsLiquidNavBar()
-            .task { reloadForm() }
+            .task {
+                reloadForm()
+                userIDDraft = (try? await ApphudBootstrap.currentUserID()) ?? ""
+            }
             .alert("AI connection", isPresented: Binding(get: { settingsToast != nil }, set: { if !$0 { settingsToast = nil } }))
             {
                 Button("OK") { settingsToast = nil }
@@ -102,7 +111,7 @@
                 linkEstablished = true
             } else {    
                 endpointDraft = AppMetadata.nebulaBaseURL.absoluteString
-                userIDDraft = "1"
+                userIDDraft = ""
                 appIDDraft = AppMetadata.shippingApplicationID
                 linkEstablished = false
             }

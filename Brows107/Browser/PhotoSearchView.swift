@@ -339,7 +339,7 @@ extension PhotoSearchView {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.ui(13, weight: .regular))
-            Text(hint)
+            Text(LocalizedStringKey(hint))
                 .font(.ui(15, weight: .regular))
                 .tracking(-0.23)
         }
@@ -518,11 +518,11 @@ extension PhotoSearchView {
     }
 
     private var hint: String {
-        if visualSearchBusy { return "Searching the web for this photo" }
-        if cameraAuth == .denied || cameraAuth == .restricted { return "Camera access is off" }
-        if editingRegion { return "Resize the frame, then search" }
-        if pickedFrame != nil { return "Photo ready" }
-        return "Point at an object to search"
+        if visualSearchBusy { return String(localized: "Searching the web for this photo") }
+        if cameraAuth == .denied || cameraAuth == .restricted { return String(localized: "Camera access is off") }
+        if editingRegion { return String(localized: "Resize the frame, then search") }
+        if pickedFrame != nil { return String(localized: "Photo ready") }
+        return String(localized: "Point at an object to search")
     }
 
     // Takes a picked photo and moves on to region selection.

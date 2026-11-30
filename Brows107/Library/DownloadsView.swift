@@ -57,13 +57,13 @@ struct DownloadsView: View {
         return groupedFill.keys.sorted(by: >).map { day in
             let headingText: String
             if dayCalendar.isDateInToday(day) {
-                headingText = "Today"
+                headingText = String(localized: "Today")
             } else if dayCalendar.isDateInYesterday(day) {
-                headingText = "Yesterday"
+                headingText = String(localized: "Yesterday")
             } else {
                 headingText =
                     day == dayCalendar.startOfDay(for: .distantPast)
-                    ? "Earlier" : day.formatted(date: .abbreviated, time: .omitted)
+                    ? String(localized: "Earlier") : day.formatted(date: .abbreviated, time: .omitted)
             }
             return (headingText, groupedFill[day] ?? [])
         }
@@ -77,11 +77,13 @@ struct DownloadsView: View {
                         Image("downloads_empty")
                             .resizable()
                             .frame(width: 64, height: 64)
-                        Text(pdfOnly ? "No PDF downloads" : "No downloads")
+                        Text(LocalizedStringKey(pdfOnly ? "No PDF downloads" : "No downloads"))
                             .font(.ui(17, weight: .semibold))
                             .foregroundStyle(.primary)
                             .padding(.top, 18)
-                        Text(pdfOnly ? "Downloaded PDF files will show up here." : "Files you download will show up here.")
+                        Text(LocalizedStringKey(
+                            pdfOnly ? "Downloaded PDF files will show up here." : "Files you download will show up here."
+                        ))
                             .font(.ui(15))
                             .foregroundStyle(.secondary)
                             .padding(.top, 6)  
@@ -117,7 +119,7 @@ struct DownloadsView: View {
                     }
                 }
             }
-            .navigationTitle(pdfOnly ? "Downloaded PDFs" : "Downloads").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(pdfOnly ? String(localized: "Downloaded PDFs") : String(localized: "Downloads"))
             .browsLiquidNavBar()
             .toolbar {
                 IsolatedToolbarItem {
@@ -141,7 +143,10 @@ struct DownloadsView: View {
                             Button(role: .destructive) {
                                 clearingAll = true
                             } label: {
-                                DestructiveMenuLabel(headingText: pdfOnly ? "Clear PDF downloads" : "Clear downloads")
+                                DestructiveMenuLabel(
+                                    headingText: pdfOnly
+                                        ? String(localized: "Clear PDF downloads") : String(localized: "Clear downloads")
+                                )
                             }
                             .tint(.red)
                         } label: {
@@ -158,10 +163,14 @@ struct DownloadsView: View {
             }
             .quickLookPreview($previewURL)
             .confirmationDialog(
-                pdfOnly ? "Delete all downloaded PDFs?" : "Delete all downloads?", isPresented: $clearingAll,
+                pdfOnly ? String(localized: "Delete all downloaded PDFs?") : String(localized: "Delete all downloads?"),
+                isPresented: $clearingAll,
                 titleVisibility: .visible
             ) {
-                Button(pdfOnly ? "Delete all PDFs" : "Delete all downloads", role: .destructive) {
+                Button(
+                    pdfOnly ? String(localized: "Delete all PDFs") : String(localized: "Delete all downloads"),
+                    role: .destructive
+                ) {
                     let itemsToDelete =
                         pdfOnly
                         ? vault.savedDownloads.filter { $0.assetLabel.lowercased().hasSuffix(".pdf") } : vault.savedDownloads
@@ -231,7 +240,10 @@ extension DownloadsView {
         .contextMenu {
             if item.transferProgress >= 1, let linkURL = item.diskFileURL { ShareLink(item: linkURL) }
             if item.downloadInFlight {
-                Button(item.transferPaused ? "Resume" : "Pause", systemImage: item.transferPaused ? "play.fill" : "pause.fill") {
+                Button(
+                    item.transferPaused ? String(localized: "Resume") : String(localized: "Pause"),
+                    systemImage: item.transferPaused ? "play.fill" : "pause.fill"
+                ) {
                     togglePause(for: item)
                 }
             }

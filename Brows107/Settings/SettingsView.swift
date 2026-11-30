@@ -112,7 +112,7 @@ struct SettingsView: View {
                                     settingsIcon("circle.lefthalf.filled")
                                     Text("Theme").font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
                                     Spacer()
-                                    Text(vault.chromeTheme).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(
+                                    Text(LocalizedStringKey(vault.chromeTheme)).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(
                                         .secondary)
                                     Image(systemName: "chevron.right").font(.ui(13, weight: .regular)).foregroundStyle(
                                         Color(uiColor: .tertiaryLabel))
@@ -224,7 +224,7 @@ extension SettingsView {
     private func settingsRowContent(_ headingText: String, iconName: String, trailing: Bool) -> some View {
         HStack(spacing: 10) {
             settingsIcon(iconName)
-            Text(headingText).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
+            Text(LocalizedStringKey(headingText)).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
             Spacer(minLength: 0)
             if trailing {
                 Image(systemName: "chevron.right").font(.ui(13, weight: .regular)).foregroundStyle(
@@ -236,7 +236,7 @@ extension SettingsView {
     // settings section
     private func settingsSection<Content: View>(_ headingText: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(headingText).font(.ui(13, weight: .semibold)).browsExactLineHeight(18).foregroundStyle(
+            Text(LocalizedStringKey(headingText)).font(.ui(13, weight: .semibold)).browsExactLineHeight(18).foregroundStyle(
                 Color(uiColor: .tertiaryLabel))
             VStack(spacing: 0, content: content)
                 // background goes behind everything

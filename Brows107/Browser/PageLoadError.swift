@@ -15,9 +15,9 @@ enum PageLoadError: Equatable {
 
     var faultHeading: String {
         switch self {
-        case .offline: return "You’re offline"
-        case .notResponding: return "This site isn’t responding"
-        case .notFound: return "Can’t find this site"
+        case .offline: return String(localized: "You’re offline")
+        case .notResponding: return String(localized: "This site isn’t responding")
+        case .notFound: return String(localized: "Can’t find this site")
         }
     }
 
@@ -25,11 +25,11 @@ enum PageLoadError: Equatable {
         switch self {
         // offline
         case .offline:
-            return "Check your connection and try again."
+            return String(localized: "Check your connection and try again.")
         case .notResponding(let siteLabel):
-            return "\(siteLabel) took too long to reply."
+            return String(format: String(localized: "%@ took too long to reply."), siteLabel)
         case .notFound(let siteLabel):
-            return "We couldn’t reach \(siteLabel). Check the address for typos."
+            return String(format: String(localized: "We couldn’t reach %@. Check the address for typos."), siteLabel)
         }
     }
 
@@ -47,8 +47,8 @@ extension PageLoadError {
     var primaryActionTitle: String {
         // cases are exhaustive on purpose
         switch self {
-        case .offline, .notResponding: return "Try again"
-        case .notFound: return "Search instead"
+        case .offline, .notResponding: return String(localized: "Try again")
+        case .notFound: return String(localized: "Search instead")
         }
     }
 

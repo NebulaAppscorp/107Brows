@@ -383,19 +383,19 @@ struct LibraryView: View {
     }
     private var showsFolderBrowser: Bool { category == 1 && activeShelf == nil && query.isEmpty }
     private var searchPlaceholder: String {
-        if category == 0 { return "Search history" }
-        if let activeShelf { return "Search in \(activeShelf)" }
-        return "Search bookmarks"
+        if category == 0 { return String(localized: "Search history") }
+        if let activeShelf { return String(format: String(localized: "Search in %@"), activeShelf) }
+        return String(localized: "Search bookmarks")
     }
     private var groups: [(headingText: String, shelfEntries: [SavedPage])] {
         if category == 1 {
             if let activeShelf { return [(activeShelf, shelfEntries)] }
-            if !query.isEmpty { return [("Bookmarks", shelfEntries)] }
+            if !query.isEmpty { return [(String(localized: "Bookmarks"), shelfEntries)] }
             let unfoldered = shelfEntries.filter { $0.shelfLabel == nil }
-            return unfoldered.isEmpty ? [] : [("All bookmarks", unfoldered)]
+            return unfoldered.isEmpty ? [] : [(String(localized: "All bookmarks"), unfoldered)]
         }
         if vault.launchScenario == "library" {
-            return [("Today", Array(shelfEntries.prefix(3))), ("Yesterday", Array(shelfEntries.dropFirst(3)))].filter {
+            return [(String(localized: "Today"), Array(shelfEntries.prefix(3))), (String(localized: "Yesterday"), Array(shelfEntries.dropFirst(3)))].filter {
                 !$0.shelfEntries.isEmpty
             }
         }
@@ -404,7 +404,7 @@ struct LibraryView: View {
         return byDay.keys.sorted(by: >).map { day in
             let headingText =
                 dayCalendar.isDateInToday(day)
-                ? "Today" : dayCalendar.isDateInYesterday(day) ? "Yesterday" : day.formatted(date: .abbreviated, time: .omitted)
+                ? String(localized: "Today") : dayCalendar.isDateInYesterday(day) ? String(localized: "Yesterday") : day.formatted(date: .abbreviated, time: .omitted)
             return (headingText, byDay[day] ?? [])
         }
     }
@@ -428,7 +428,8 @@ struct LibraryView: View {
                                 .padding(.top, 120)
                             } else {
                                 EmptyState(
-                                    symbolName: "magnifyingglass", headingText: "No results for “\(query)”",
+                                    symbolName: "magnifyingglass",
+                                    headingText: String(format: String(localized: "No results for “%@”"), query),
                                     blurb: "Try a shorter word, or search the web instead.", actionTitle: "Search the web"
                                 ) {
                                     vault.navigateInput(query)
@@ -446,7 +447,8 @@ struct LibraryView: View {
                             .padding(.top, 120)
                         } else if !query.isEmpty && shelfEntries.isEmpty {
                             EmptyState(
-                                symbolName: "magnifyingglass", headingText: "No results for “\(query)”",
+                                symbolName: "magnifyingglass",
+                                headingText: String(format: String(localized: "No results for “%@”"), query),
                                 blurb: "Try a shorter word, or search the web instead.", actionTitle: "Search the web"
                             ) {
                                 vault.navigateInput(query)
@@ -570,7 +572,7 @@ extension LibraryView {
                 activeShelf = nil
             }
         } label: {
-            Text(headingText).font(.ui(16, weight: category == slot ? .medium : .regular))
+            Text(LocalizedStringKey(headingText)).font(.ui(16, weight: category == slot ? .medium : .regular))
                 .foregroundStyle(category == slot ? Color.primary : Color.secondary)
                 .frame(maxWidth: .infinity).frame(height: 38)
                 // background fill

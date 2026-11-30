@@ -187,10 +187,7 @@ struct RecentPhotosView: View {
                         Image(systemName: "ellipsis")
                             .font(.ui(19, weight: .semibold))
                             .foregroundStyle(.primary)
-                            .frame(width: 44, height: 44)
-                            .browsGlassCircle()
                     }
-                    .buttonStyle(.plain)
                     .accessibilityLabel("Recent photos menu")
                     .disabled(recentShots.isEmpty || vault.incognito)
                 }
@@ -215,10 +212,10 @@ extension RecentPhotosView {
                 .frame(width: 64, height: 64)
                 // background goes behind everything
                 .background(Palette.brandWash, in: Circle())
-            Text(headingText)
+            Text(LocalizedStringKey(headingText))
                 .font(.ui(20, weight: .semibold))
                 .padding(.top, 18)
-            Text(emptyBlurb)
+            Text(LocalizedStringKey(emptyBlurb))
                 .font(.ui(15))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

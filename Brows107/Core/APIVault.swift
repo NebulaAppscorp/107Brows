@@ -52,7 +52,7 @@ struct APIVault: Codable, Sendable {
             baseEndpoint.user == nil, baseEndpoint.password == nil, baseEndpoint.query == nil, baseEndpoint.fragment == nil,
             !bearerToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             !bearerToken.contains(where: \.isWhitespace),
-            self.remoteUserID.range(of: "^[A-Za-z0-9._:-]{1,128}$", options: .regularExpression) != nil
+            self.remoteUserID.range(of: "^[A-Za-z0-9._:-]{1,36}$", options: .regularExpression) != nil
         else { throw APIError.misconfigured }
         if let optionalAppID, !optionalAppID.isEmpty {
             guard optionalAppID.range(of: "^[A-Za-z0-9.-]{3,256}$", options: .regularExpression) != nil else {
@@ -85,15 +85,6 @@ struct APIVault: Codable, Sendable {
         )
     }
 
-    #if DEBUG
-        static let nebulaSandbox = APIVault(
-            baseEndpoint: URL(string: "https://nebulaapsdola.site")!,
-            bearerToken:
-                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzaGFyb3ZfMTk5OUBsaXN0LnJ1Iiwicm9sZSI6IkFETUlOIiwiZXhwIjo0OTM1MjA4NjcxLCJpYXQiOjE3ODE2MDg2NzEsInR5cGUiOiJhY2Nlc3MifQ.0GRnZq1LZA__0G0tYEsPER8lQiCiX_myE6_T_nMwUmc",
-            remoteUserID: "1",
-            optionalAppID: AppMetadata.shippingBundleID
-        )
-    #endif
 }
 
 /// Keychain read/write for the API connection.
@@ -145,18 +136,18 @@ enum APIKeyVault {
     }
 
     #if DEBUG
-        static func installDebugKeychainConnection() throws {
+        static func installDebugKeychainConnection(apphudUserID: String) throws {
             let envMap = ProcessInfo.processInfo.environment
             guard envMap["BROWS107_INSTALL_CONNECTION"] == "1" else { return }
             guard let endpointString = envMap["BROWS107_BASE_URL"], let linkURL = URL(string: endpointString),
-                let bearer = envMap["BROWS107_BEARER"], let userRef = envMap["BROWS107_USER_ID"]
+                let bearer = envMap["BROWS107_BEARER"]
             else { throw APIError.misconfigured }
             let appRef = envMap["BROWS107_APP_ID"]
             try writeToKeychain(
                 APIVault(
                     baseEndpoint: linkURL,
                     bearerToken: bearer,
-                    remoteUserID: userRef,
+                    remoteUserID: apphudUserID,
                     optionalAppID: appRef ?? AppMetadata.shippingApplicationID
                 )
             )

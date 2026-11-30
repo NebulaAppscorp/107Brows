@@ -21,7 +21,7 @@ struct NativeAddressField: UIViewRepresentable {
         let addressControl = UIButton(type: .system)
         addressControl.contentHorizontalAlignment = .leading
         addressControl.accessibilityIdentifier = "browser.address"
-        addressControl.accessibilityLabel = "Search or enter address"
+        addressControl.accessibilityLabel = String(localized: "Search or enter address")
         addressControl.addAction(UIAction { _ in context.coordinator.activate() }, for: .touchUpInside)
         return addressControl
     }  
@@ -40,7 +40,7 @@ struct NativeAddressField: UIViewRepresentable {
             plainChromeConfig.background.cornerRadius = 18
             return plainChromeConfig
         }()
-        buttonChrome.title = headingText.isEmpty ? "Search" : headingText
+        buttonChrome.title = headingText.isEmpty ? String(localized: "Search") : headingText
         buttonChrome.image =
             showsShield
             ? UIImage(systemName: "shield.lefthalf.filled")?.withTintColor(
@@ -164,7 +164,7 @@ extension SurfaceSwitch {
                     .font(.ui(13, weight: .regular))
                     .foregroundStyle(chipSymbolColor(chipActive: chipActive))
                     .frame(width: tag == 0 ? 16 : 17, height: 16)
-                Text(headingText)
+                Text(LocalizedStringKey(headingText))
                     .font(.ui(15, weight: chipActive ? .semibold : .regular))
                     .tracking(-0.23)
                     .foregroundStyle(chipTitleColor(chipActive: chipActive))

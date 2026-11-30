@@ -85,9 +85,11 @@ struct ConversationsView: View {
             .overlay {
                 if matchingThreads.isEmpty {
                     ContentUnavailableView(
-                        query.isEmpty ? "No chats yet" : "No results", systemImage: "bubble.left.and.bubble.right",
-                        description: Text(
-                            query.isEmpty ? "Start a conversation from the Chat screen." : "Try a different search."))
+                        query.isEmpty ? String(localized: "No chats yet") : String(localized: "No results"),
+                        systemImage: "bubble.left.and.bubble.right",
+                        description: Text(LocalizedStringKey(
+                            query.isEmpty ? "Start a conversation from the Chat screen." : "Try a different search."
+                        )))
                 }
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
@@ -104,7 +106,12 @@ struct ConversationsView: View {
                 }
             }
         }
-        .environment(\.locale, vault.launchScenario != nil ? Locale(identifier: "en_GB") : Locale.current)
+        .environment(
+            \.locale,
+            vault.launchScenario != nil
+                ? Locale(identifier: "en_GB")
+                : Locale(identifier: Bundle.main.preferredLocalizations.first ?? Locale.current.identifier)
+        )
         .presentationDetents([.large])
         .presentationBackground(ChatsColors.canvasView)
     }
@@ -216,8 +223,8 @@ extension ModelPickerView {
                         .foregroundStyle(.primary)
                         .frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(headingText).font(.ui(17)).browsExactLineHeight(20).foregroundStyle(.primary)
-                        Text(subtitle).font(.ui(13)).browsExactLineHeight(18).foregroundStyle(.secondary).lineLimit(1)
+                        Text(LocalizedStringKey(headingText)).font(.ui(17)).browsExactLineHeight(20).foregroundStyle(.primary)
+                        Text(LocalizedStringKey(subtitle)).font(.ui(13)).browsExactLineHeight(18).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }

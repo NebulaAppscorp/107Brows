@@ -145,7 +145,7 @@ extension ProtectionView {
     // Disclosure row
     private func disclosureRow(_ headingText: String, rotated: Bool) -> some View {
         HStack {
-            Text(headingText).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
+            Text(LocalizedStringKey(headingText)).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
             Spacer()
             Image(systemName: "chevron.right").font(.ui(15, weight: .semibold)).foregroundStyle(
                 Color(uiColor: .tertiaryLabel)
@@ -162,7 +162,7 @@ extension ProtectionView {
                 height: 18, alignment: .center)
             Text(number).font(.ui(22, weight: .semibold)).browsExactLineHeight(28).foregroundStyle(.primary).padding(
                 .top, 6)
-            Text(headingText).font(.ui(12)).browsExactLineHeight(16).foregroundStyle(.secondary).lineLimit(1)
+            Text(LocalizedStringKey(headingText)).font(.ui(12)).browsExactLineHeight(16).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -177,8 +177,10 @@ extension ProtectionView {
 
     private var protectionHeadline: String {
         let total = vault.tallyAds + vault.tallyTrackers + vault.tallyRedirects
-        if vault.launchScenario != nil { return "Browse with protection" }
-        return total > 0 ? "Blocked \(groupedFill(total)) requests" : "Browse with protection"
+        if vault.launchScenario != nil { return String(localized: "Browse with protection") }
+        return total > 0
+            ? String(format: String(localized: "Blocked %@ requests"), groupedFill(total))
+            : String(localized: "Browse with protection")
     }
 
     // Grouped fill
@@ -192,7 +194,7 @@ extension ProtectionView {
 
     // protection toggle
     private func protectionToggle(_ headingText: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) { Text(headingText).font(.ui(17)).browsExactLineHeight(22) }
+        Toggle(isOn: isOn) { Text(LocalizedStringKey(headingText)).font(.ui(17)).browsExactLineHeight(22) }
             .tint(Palette.brandInk)
             .padding(.horizontal, 16)
             .frame(height: 54)
@@ -235,11 +237,13 @@ struct SitePanelView: View {
     let webLane: WebSession
     @Environment(BrowserStore.self) private var vault
     @Environment(\.dismiss) private var dismissSheet
-    private var siteHostname: String { vault.currentTab?.pageURL?.host ?? "This site" }
+    private var siteHostname: String { vault.currentTab?.pageURL?.host ?? String(localized: "This site") }
     private var protected: Bool { !vault.shieldExceptions.contains(vault.currentTab?.pageURL?.host ?? "") }
     private var summary: String {
-        if !protected { return "Protection is off for this site" }
-        return vault.blockedTally > 0 ? "\(vault.blockedTally) blocked on this page" : "Ads and trackers are blocked"
+        if !protected { return String(localized: "Protection is off for this site") }
+        return vault.blockedTally > 0
+            ? String(format: String(localized: "%lld blocked on this page"), vault.blockedTally)
+            : String(localized: "Ads and trackers are blocked")
     }
     var body: some View {
         VStack(spacing: 0) {

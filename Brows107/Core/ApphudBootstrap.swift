@@ -24,11 +24,6 @@ enum ApphudBootstrap {
     // Starts the SDK once at launch.
     static func launchApphud() {
         guard !apphudLaunched else { return }
-        guard !isRunningAlternateBundle else {
-            PaywallLog.emit(.info, "apphud skipped for StoreKit bundle=\(Bundle.main.bundleIdentifier ?? "—")")
-            return
-        }
-        // early exit
         guard let apiKey = AppMetadata.apphudPublicKey?.trimmingCharacters(in: .whitespacesAndNewlines), !apiKey.isEmpty else {
             PaywallLog.emit(.warning, "apphud start skipped: missing ApphudAPIKey")
             return
@@ -38,8 +33,9 @@ enum ApphudBootstrap {
         Apphud.start(apiKey: apiKey, userID: sharedUserID(), observerMode: false) { _ in
             Task {
                 sdkBooted = true
-                noteApphudUserID()
-                APIBootstrap.syncApphudIdentity()
+                if let userID = noteApphudUserID() {
+                    try? APIBootstrap.syncApphudIdentity(userID)
+                }
             }
         }
     }
@@ -52,8 +48,9 @@ extension ApphudBootstrap {
         launchApphud()
         guard apphudLaunched else { return }
         if sdkBooted {
-            noteApphudUserID()
-            APIBootstrap.syncApphudIdentity()
+            if let userID = noteApphudUserID() {
+                try? APIBootstrap.syncApphudIdentity(userID)
+            }
             return
         }
         let readyDeadline = ContinuousClock.now + maxWait
@@ -64,8 +61,19 @@ extension ApphudBootstrap {
                 logSwallowed(error)
             }
         }
-        noteApphudUserID()
-        APIBootstrap.syncApphudIdentity() 
+        if let userID = noteApphudUserID() {
+            try? APIBootstrap.syncApphudIdentity(userID)
+        }
+    }
+
+    /// Returns the identity reported by the running Apphud SDK.
+    static func currentUserID(maxWait: Duration = .seconds(2)) async throws -> String {
+        await awaitApphudBootstrapped(maxWait: maxWait)
+        let userID = Apphud.userID().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard APIBootstrap.isValidApphudUserID(userID) else { throw APIError.misconfigured }
+        UserDefaults.standard.set(userID, forKey: "apphudUserID")
+        try APIBootstrap.syncApphudIdentity(userID)
+        return userID
     }
 
     // apphud user id
@@ -76,26 +84,24 @@ extension ApphudBootstrap {
     }
 
     // note apphud user id
-    private static func noteApphudUserID() {
+    @discardableResult
+    private static func noteApphudUserID() -> String? {
         let slot = apphudUserID()
-        guard !slot.isEmpty else { return }
+        guard APIBootstrap.isValidApphudUserID(slot) else { return nil }
         UserDefaults.standard.set(slot, forKey: "apphudUserID")
+        return slot
     }
 
 
     // shared user id
     private static func sharedUserID() -> String? {
-        if let configuredID = AppMetadata.infoPlistString("ApphudSharedUserID")?.trimmingCharacters(in: .whitespacesAndNewlines),
-            !configuredID.isEmpty
+        if let storedID = UserDefaults.standard.string(forKey: "apphudUserID")?.trimmingCharacters(in: .whitespacesAndNewlines),
+            APIBootstrap.isValidApphudUserID(storedID)
         {
-            return configuredID
-        }
-        if let connectedID = try? APIKeyVault.readFromKeychain().remoteUserID {
-            let trimmedID = connectedID.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedID.isEmpty, trimmedID != "1" { return trimmedID }
+            return storedID
         }
         if let vendorID = UIDevice.current.identifierForVendor?.uuidString { return vendorID }
-        return UserDefaults.standard.string(forKey: "apphudUserID")?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return nil
     }    
 
 }

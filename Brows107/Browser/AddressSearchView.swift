@@ -250,10 +250,12 @@ extension AddressSearchView {
                     .font(.ui(28, weight: .regular))
                     .foregroundStyle(Palette.brandInk)
             }
-            Text(ask ? "Ask AI anything" : "Start typing")
+            Text(LocalizedStringKey(ask ? "Ask AI anything" : "Start typing"))
                 .font(.ui(20, weight: .semibold))
                 .padding(.top, 18)
-            Text(ask ? "Type a question below to start a chat with AI." : "Suggestions and pages you visited will show up here.")
+            Text(LocalizedStringKey(
+                ask ? "Type a question below to start a chat with AI." : "Suggestions and pages you visited will show up here."
+            ))
                 .font(.ui(15))
                 .foregroundStyle(Palette.mutedLabel)
                 .multilineTextAlignment(.center)
@@ -292,7 +294,7 @@ extension AddressSearchView {
 
     // Section header
     private func sectionHeader(_ headingText: String) -> some View {
-        Text(headingText)
+        Text(LocalizedStringKey(headingText))
             .font(.ui(13)).browsExactLineHeight(18)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -378,7 +380,10 @@ extension AddressSearchView {
     private var queryDeck: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
-                TextField(ask ? "Ask anything…" : "Search or enter address", text: $draftText)
+                TextField(
+                    ask ? String(localized: "Ask anything…") : String(localized: "Search or enter address"),
+                    text: $draftText
+                )
                     .font(.ui(17))
                     .foregroundStyle(.primary)
                     .keyboardType(ask ? .default : .URL)
@@ -490,7 +495,7 @@ extension AddressSearchView {
             HStack(spacing: 5) {
                 Image(systemName: iconName)
                     .font(.ui(11, weight: .regular))
-                Text(headingText)
+                Text(LocalizedStringKey(headingText))
                     .font(.ui(12, weight: selected ? .semibold : .regular))
             }
             .foregroundStyle(

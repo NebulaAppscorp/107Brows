@@ -25,7 +25,7 @@ struct DocumentView: View {
     @Environment(\.requestReview) private var requestStoreReview
     @State private var loadedPdf: PDFDocument?
     @State private var loadFailed = false
-    @State private var documentTitle = "PDF Document"
+    @State private var documentTitle = String(localized: "PDF Document")
     @State private var filePickerPresented = false
     @State private var thumbRailVisible = false
     @State private var visiblePageIndex = 1
@@ -143,7 +143,10 @@ struct DocumentView: View {
                                     byteSizeLabel: sizeLabel), at: 0)
                             self.vault.flushSnapshot()
                         } else if let archiveFailure = openedPdfPayload.archiveError {
-                            vault.bannerText = "PDF opened, but it couldn’t be saved to Downloads: \(archiveFailure)"
+                            vault.bannerText = String(
+                                format: String(localized: "PDF opened, but it couldn’t be saved to Downloads: %@"),
+                                archiveFailure
+                            )
                         }
                         requestStoreReview()
                     }
@@ -245,7 +248,15 @@ extension DocumentView {
                 jumpDraft = "\(visiblePageIndex)"
                 jump = true
             } label: {
-                Text(interactive ? "Page \(visiblePageIndex) of \(loadedPdf?.pageCount ?? 0)" : "—")
+                Text(
+                    interactive
+                        ? String(
+                            format: String(localized: "Page %lld of %lld"),
+                            visiblePageIndex,
+                            loadedPdf?.pageCount ?? 0
+                        )
+                        : "—"
+                )
                     .font(.ui(13, weight: .medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)

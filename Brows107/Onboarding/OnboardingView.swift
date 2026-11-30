@@ -123,14 +123,18 @@ extension OnboardingView {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(height: (56 + titleAfterMark) * layoutScale)
 
-            Text(welcomeStepIndex == 1 ? "Understand any page in\nseconds" : welcomeStep.headingText)
+            Text(
+                welcomeStepIndex == 1
+                    ? LocalizedStringKey("Understand any page in\nseconds")
+                    : LocalizedStringKey(welcomeStep.headingText)
+            )
                 .font(.ui(28 * layoutScale, weight: .semibold))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLabel(welcomeStep.headingText)
+                .accessibilityLabel(LocalizedStringKey(welcomeStep.headingText))
                 .accessibilityIdentifier("onboarding.title")
 
-            Text(welcomeStep.tagline)
+            Text(LocalizedStringKey(welcomeStep.tagline))
                 .font(.ui(17 * layoutScale))
                 .tracking(-0.43)
                 .foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -170,7 +174,7 @@ extension OnboardingView {
 
     // default browser steps
     private func defaultBrowserSteps(width: CGFloat, layoutScale: CGFloat) -> some View {
-        let stepTitles = ["Open Settings", "Tap Default Browser App", "Choose this app"]
+        let stepTitles: [LocalizedStringKey] = ["Open Settings", "Tap Default Browser App", "Choose this app"]
         let stepRowHeight: CGFloat = 54 * layoutScale
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(stepTitles.enumerated()), id: \.offset) { index, headingText in
@@ -233,7 +237,7 @@ extension OnboardingView {
 
     // feature
     private func feature(
-        _ headingText: String, _ tagline: String, icon: String, layoutScale: CGFloat, width: CGFloat
+        _ headingText: LocalizedStringKey, _ tagline: LocalizedStringKey, icon: String, layoutScale: CGFloat, width: CGFloat
     ) -> some View {
         HStack(alignment: .top, spacing: 14 * layoutScale) {
             BundledImage(assetName: icon).frame(width: 40 * layoutScale, height: 40 * layoutScale)
@@ -253,7 +257,7 @@ extension OnboardingView {
     }
 
     // disclosure
-    private func disclosure(icon: String, text draftText: String, layoutScale: CGFloat, color: Color) -> some View {  
+    private func disclosure(icon: String, text draftText: LocalizedStringKey, layoutScale: CGFloat, color: Color) -> some View {
         HStack(alignment: .top, spacing: 12 * layoutScale) {
             BundledImage(assetName: icon)
                 .frame(width: 22 * layoutScale, height: 22 * layoutScale)    
@@ -284,7 +288,9 @@ extension OnboardingView {
             .accessibilityLabel("Step \(welcomeStepIndex + 1) of 6")
 
             PrimaryButton(
-                welcomeStepIndex == 4 ? "Open Settings" : welcomeStepIndex == 5 ? "I understand" : "Continue",
+                welcomeStepIndex == 4
+                    ? LocalizedStringKey("Open Settings")
+                    : welcomeStepIndex == 5 ? LocalizedStringKey("I understand") : LocalizedStringKey("Continue"),
                 enabled: (welcomeStepIndex > 0 || attCoordinator.attSettled) && !moving
             ) {
                 if welcomeStepIndex == 4 {

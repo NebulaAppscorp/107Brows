@@ -32,7 +32,7 @@ struct ChatView: View {
                             if vault.assistantBusy {
                                 HStack(spacing: 10) {
                                     ProgressView()
-                                    Text(vault.webLookup ? "Searching the web…" : "Thinking…")
+                                    Text(LocalizedStringKey(vault.webLookup ? "Searching the web…" : "Thinking…"))
                                         .foregroundStyle(.secondary)
                                     Spacer()
                                 }
@@ -119,7 +119,7 @@ struct ChatView: View {
                                 Image(systemName: promptIdeaIcon(for: suggestion)).font(.ui(15)).foregroundStyle(
                                     Palette.brandInk
                                 ).frame(width: 28, height: 28)
-                                Text(suggestion).font(.ui(16)).foregroundStyle(.primary).lineLimit(1)
+                                Text(LocalizedStringKey(suggestion)).font(.ui(16)).foregroundStyle(.primary).lineLimit(1)
                                 Spacer(minLength: 0)
                             }.padding(.horizontal, 16).frame(height: 54).contentShape(Rectangle())
                         }.buttonStyle(.plain)
@@ -161,7 +161,7 @@ struct ChatView: View {
                                 Image(systemName: "chevron.down")
                                     .font(.ui(15, weight: .regular))
                                     .foregroundStyle(Palette.brandInk)
-                                Text(vault.assistantModel)
+                                Text(LocalizedStringKey(vault.assistantModel))
                                     .font(.ui(15))
                                     .tracking(-0.23)
                                     .foregroundStyle(.primary)
@@ -175,7 +175,7 @@ struct ChatView: View {
                             .background {
                                 Capsule()
                                     .fill(Palette.composerChip)
-                                    .shadow(color: Color.black.opacity(0.075), radius: 1.5, x: 0, y: 1)
+                                    .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 2)
                             }
                             .overlay(Capsule().stroke(Color.primary.opacity(0.045), lineWidth: 0.5))
                         }
@@ -186,7 +186,8 @@ struct ChatView: View {
                 }
                 .background(Color.clear)
             }
-            .frame(height: 40)
+            .frame(height: 52)
+            .scrollClipDisabled()
             .scrollContentBackground(.hidden)
             // background goes behind everything
             .background(Color.clear)
@@ -277,7 +278,7 @@ extension ChatView {
                 Image(systemName: iconName)
                     .font(.ui(15, weight: .regular))
                     .foregroundStyle(active ? Palette.brandInk : Color(uiColor: .secondaryLabel))
-                Text(headingText)
+                Text(LocalizedStringKey(headingText))
                     .font(.ui(15, weight: active ? .medium : .regular))
                     .tracking(-0.23)
                     .foregroundStyle(active ? Palette.brandInk : Color(uiColor: .secondaryLabel))
@@ -292,7 +293,7 @@ extension ChatView {
             .background {
                 Capsule()
                     .fill(Palette.canvasView)
-                    .shadow(color: Color.black.opacity(0.075), radius: 1.5, x: 0, y: 1)
+                    .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 2)
             }
             .overlay(Capsule().stroke(Color.primary.opacity(0.045), lineWidth: 0.5))
         }
@@ -446,7 +447,10 @@ struct ChatBubble: View {
                     .foregroundStyle(.primary)
                     .textSelection(.enabled)
                     .contextMenu {
-                        Button(liked ? "Liked" : "Helpful", systemImage: liked ? "hand.thumbsup.fill" : "hand.thumbsup") {
+                        Button(
+                            liked ? String(localized: "Liked") : String(localized: "Helpful"),
+                            systemImage: liked ? "hand.thumbsup.fill" : "hand.thumbsup"
+                        ) {
                             self.liked.toggle()
                         }
                         .tint(liked ? Palette.brandInk : nil)
@@ -478,7 +482,7 @@ struct ChatBubble: View {
                 Spacer().frame(height: 14)
                 HStack(spacing: 8) {
                     actionButton(
-                        speech.isSpeaking ? "Stop speaking" : "Read aloud",
+                        speech.isSpeaking ? String(localized: "Stop speaking") : String(localized: "Read aloud"),
                         iconName: speech.isSpeaking ? "stop.fill" : "speaker.wave.2"
                     ) {
                         self.speech.toggle(ChatAnswerText.plain(turn.messageBody))  

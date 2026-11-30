@@ -55,7 +55,7 @@ struct IndexedSavedPage: Identifiable, Equatable {
         self.lowercasedURL = page.pageURL.absoluteString.lowercased()
         let host = page.pageURL.host ?? ""
         let relative = Self.relativeFormatter.localizedString(for: page.recordedAt, relativeTo: .now)
-        self.subtitle = "\(host) · Visited \(relative)"
+        self.subtitle = String(format: String(localized: "%@ · Visited %@"), host, relative)
     }
 }
 

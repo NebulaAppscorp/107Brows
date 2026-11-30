@@ -162,7 +162,7 @@ import UIKit
                 try await BrowserStateWriter.singleton.writeSnapshotFile(
                     persistedBundle, to: linkURL, snapshotRevision: snapshotRevision)
             } catch {
-                self?.bannerText = "Couldn’t save your changes — your device may be low on storage."
+                self?.bannerText = String(localized: "Couldn’t save your changes — your device may be low on storage.")
             }
         }
     }
@@ -585,7 +585,9 @@ extension BrowserStore {
     enum LegalPage {
         case terms, privacy
 
-        var heading: String { self == .terms ? "Terms of Use" : "Privacy Policy" }
+        var heading: String {
+            self == .terms ? String(localized: "Terms of Use") : String(localized: "Privacy Policy")
+        }
         var link: URL? { self == .terms ? AppMetadata.termsOfUseLink : AppMetadata.privacyPolicyLink }
     }
 
@@ -593,7 +595,7 @@ extension BrowserStore {
     func openLegal(_ page: LegalPage) {
         // Need link url to go on    
         guard let linkURL = page.link else {
-            bannerText = "\(page.heading) is not available right now."
+            bannerText = String(format: String(localized: "%@ is not available right now."), page.heading)
             return
         }
         policySheet = LegalSheet(sheetHeading: page.heading, policyURL: linkURL)
@@ -602,11 +604,9 @@ extension BrowserStore {
     // Contact support
     func contactSupport() {
         Task {  
-            // suspends here
-            await ApphudBootstrap.awaitApphudBootstrapped()
-            let apphudID = ApphudBootstrap.apphudUserID()  
-            let supportUserRef = apphudID.isEmpty ? AppMetadata.apphudUserID() : apphudID
-            guard let linkURL = AppMetadata.supportMailtoURL(apphudUserID: supportUserRef) else {
+            guard let apphudID = try? await ApphudBootstrap.currentUserID(),
+                let linkURL = AppMetadata.supportMailtoURL(apphudUserID: apphudID)
+            else {
                 bannerText = "Support contact is not available right now."
                 return
             }

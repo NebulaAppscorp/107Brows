@@ -139,7 +139,7 @@ final class VoiceDictation: ObservableObject {
     ) async {
         let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
         guard let recognizer, recognizer.isAvailable else { 
-            onError?("Voice input isn’t available on this device right now.")
+            onError?(String(localized: "Voice input isn’t available on this device right now."))
             return
         }
         guard !Task.isCancelled else { return }
@@ -148,14 +148,14 @@ final class VoiceDictation: ObservableObject {
         // skip when the input is unusable
         guard !Task.isCancelled else { return }
         guard speechStatus == .authorized else {  
-            onError?("Allow Speech Recognition in Settings to use voice search.")
+            onError?(String(localized: "Allow Speech Recognition in Settings to use voice search."))
             return
         }
 
         let micOK = await VoiceDictationRuntime.requestMicrophonePermission()
         guard !Task.isCancelled else { return }
         guard micOK else {
-            onError?("Allow Microphone access in Settings to use voice search.")
+            onError?(String(localized: "Allow Microphone access in Settings to use voice search."))
             return
         }
 
@@ -182,7 +182,7 @@ final class VoiceDictation: ObservableObject {
             return
         }
         guard activated else {
-            onError?("Microphone couldn’t start right now.")
+            onError?(String(localized: "Microphone couldn’t start right now."))
             return
         }
 
@@ -195,7 +195,7 @@ final class VoiceDictation: ObservableObject {
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             VoiceDictationRuntime.deactivateAudioSession()
-            onError?("No audio input is available right now.")
+            onError?(String(localized: "No audio input is available right now."))
             return
         }
 
@@ -216,7 +216,7 @@ final class VoiceDictation: ObservableObject {
             tearDownRecording()
             listening = false
             activeID = nil
-            onError?("Microphone couldn’t start right now.")
+            onError?(String(localized: "Microphone couldn’t start right now."))
             return
         }
 
@@ -293,7 +293,10 @@ struct VoiceInputButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(voice.listening && voice.activeID == id ? "Stop voice input" : "Voice input")
+        .accessibilityLabel(
+            voice.listening && voice.activeID == id
+                ? String(localized: "Stop voice input") : String(localized: "Voice input")
+        )
         .onDisappear { if voice.activeID == id { voice.stop() } }
     }
 }

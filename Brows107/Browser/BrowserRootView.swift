@@ -20,7 +20,7 @@ struct BrowserRootView: View {
 
     private var hasPage: Bool { vault.currentTab?.pageURL != nil }
     private var showTopChrome: Bool { vault.chromePane == 1 || (vault.chromePane == 0 && !hasPage) }
-    private var showBrowserBottom: Bool { vault.chromePane == 0 }
+    private var showBrowserBottom: Bool { vault.chromePane == 0 && !webLane.readerActive }
     private var showsAIOnBar: Bool { hasPage && vault.aiOrbVisible && !vault.incognito }
     private var isBrowserMenuPresented: Bool { vault.modalLane == .menu }
     private var pageTopUsesLightColor: Bool { (vault.preferredScheme ?? systemColorScheme) == .light }
@@ -30,43 +30,24 @@ struct BrowserRootView: View {
         @Bindable var vault = vault
         ZStack {
             backdrop.ignoresSafeArea()
-            TabView(selection: surfaceBinding) {
-                NavigationStack { 
-                    browser
-                        .navigationBarTitleDisplayMode(.inline)
-                        .browsLiquidNavBar(hidesBackground: true)
-                        // native toolbar, so the glass comes for free
-                        .toolbar((vault.chromePane == 0 && !hasPage) ? .visible : .hidden, for: .navigationBar)
-                        .safeAreaPadding(.top, 0)
-                        // background fill
-                        .background(Color.clear)
-                        .toolbarColorScheme(hasPage ? (pageTopUsesLightColor ? .light : .dark) : nil, for: .navigationBar)
-                        // background goes behind everything
-                        .background {
-                            if hasPage { PageStatusBar(lightBackground: pageTopUsesLightColor).frame(width: 0, height: 0) }
-                        }
-                        // toolbar items
-                        .toolbar { browserNavBar }
+            NavigationStack {
+                surfacePages
+                .background(Color.clear)
+                .navigationBarTitleDisplayMode(.inline)
+                .browsLiquidNavBar(hidesBackground: true)
+                .toolbar(showTopChrome && !webLane.readerActive ? .visible : .hidden, for: .navigationBar)
+                .safeAreaPadding(.top, 0)
+                .toolbarColorScheme(
+                    hasPage && !webLane.readerActive ? (pageTopUsesLightColor ? .light : .dark) : nil,
+                    for: .navigationBar
+                )
+                .background {
+                    if hasPage && !webLane.readerActive {
+                        PageStatusBar(lightBackground: pageTopUsesLightColor).frame(width: 0, height: 0)
+                    }
                 }
-                .browsBrowserBottomToolbar(shows: showBrowserBottom && !webLane.showFind) {
-                    browserBottomBar
-                        // animate only on this value
-                        .animation(nil, value: vault.modalLane)
-                }
-                .browsScrollEdgeEffectHidden(.bottom) 
-                .ignoresSafeArea(.container, edges: .top)
-                .tag(0)
-                NavigationStack {
-                    ChatView()
-                        .navigationBarTitleDisplayMode(.inline)
-                        .browsLiquidNavBar(hidesBackground: true)
-                        // toolbar items
-                        .toolbar { browserNavBar }
-                }
-                .tag(1)
+                .toolbar { browserNavBar }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .background(Color.clear)
             .overlay(alignment: .bottom) {
                 if showBrowserBottom, vault.modalLane != .menu, webLane.showFind, hasPage {
                     FindOnPageBar(
@@ -239,6 +220,33 @@ struct BrowserRootView: View {
 
 // MARK: - BrowserRootView helpers
 extension BrowserRootView {
+    @ViewBuilder
+    private var surfacePages: some View {
+        if hasPage {
+            if vault.chromePane == 1 {
+                ChatView()
+            } else {
+                browserPage
+            }
+        } else {
+            TabView(selection: surfaceBinding) {
+                browserPage.tag(0)
+                ChatView().tag(1)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+        }
+    }
+
+    private var browserPage: some View {
+        browser
+            .browsBrowserBottomToolbar(shows: showBrowserBottom && !webLane.showFind) {
+                browserBottomBar
+                    .animation(nil, value: vault.modalLane)
+            }
+            .browsScrollEdgeEffectHidden(.bottom)
+            .ignoresSafeArea(.container, edges: .top)
+    }
+
     // browser nav bar
     @ToolbarContentBuilder private var browserNavBar: some ToolbarContent {
         if showTopChrome {
@@ -266,7 +274,6 @@ extension BrowserRootView {
             }
         }
     }
-
 
     private var surfaceBinding: Binding<Int> {
         Binding(get: { vault.chromePane }, set: { vault.chromePane = $0 })
@@ -417,7 +424,7 @@ extension BrowserRootView {
                         .frame(width: 42, height: 42)
                         .browsGlassBackground(radius: 14)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(vault.currentTab?.pageURL?.host ?? "New tab")
+                        Text(vault.currentTab?.pageURL?.host ?? String(localized: "New tab"))
                             .font(.ui(16, weight: .semibold))
                             .foregroundStyle(.primary)
                             .lineLimit(1)
@@ -570,7 +577,7 @@ extension BrowserRootView {
                         }
                     }
                 }
-            Text(action.headingText)
+            Text(LocalizedStringKey(action.headingText))
                 .font(.ui(10.5, weight: .regular))
                 .foregroundStyle(Color(uiColor: .secondaryLabel))
                 .lineLimit(2)
@@ -600,7 +607,7 @@ extension BrowserRootView {
                     .foregroundStyle(Color(uiColor: .label))
                     // size matches the mock
                     .frame(width: 24)
-                Text(headingText)
+                Text(LocalizedStringKey(headingText))
                     .font(.ui(16))
                     .foregroundStyle(Color(uiColor: .label))
                 Spacer(minLength: 0)

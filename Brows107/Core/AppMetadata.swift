@@ -46,7 +46,11 @@ enum AppMetadata {
     static var versionCaption: String {
         let shortVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         let bundleVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "Version \(shortVersion) (\(bundleVersion))"
+        return String(
+            format: String(localized: "Version %@ (%@)"),
+            shortVersion,
+            bundleVersion
+        )
     }
 
     static var shippingApplicationID: String {
@@ -108,19 +112,6 @@ enum AppMetadata {
         infoPlistString("AppStoreURL").flatMap(URL.init(string:))
     }
 
-
-    // apphud user id
-    static func apphudUserID() -> String {
-        if let stored = UserDefaults.standard.string(forKey: "apphudUserID") {
-            let trimmed = stored.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { return trimmed }
-        }
-        if let vaultSnapshot = try? APIKeyVault.readFromKeychain() {
-            let trimmed = vaultSnapshot.remoteUserID.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { return trimmed }
-        }
-        return "—"
-    }
 
     // support inquiry mail body
     static func supportInquiryMailBody(apphudUserID userRef: String) -> String {

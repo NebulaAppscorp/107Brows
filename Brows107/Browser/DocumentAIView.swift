@@ -91,7 +91,7 @@ struct DocumentAIView: View {
                                 .foregroundStyle(Palette.brandInk)
                                 .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(action.0)
+                                Text(LocalizedStringKey(action.0))
                                     .font(.system(size: 15, weight: .medium))
                                     .foregroundStyle(.primary)
                                 Text("Select text on the page first")
@@ -202,7 +202,7 @@ struct DocumentAIView: View {
 
     private func header(title: String, icon: String) -> some View {
         HStack {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.system(size: 20, weight: .regular))
                 .foregroundStyle(.primary)
             Spacer(minLength: 0)
@@ -222,7 +222,7 @@ struct DocumentAIView: View {
     }
 
     private func sectionLabel(_ title: String) -> some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .font(.system(size: 13))
             .foregroundStyle(.secondary)
             .frame(height: 18, alignment: .leading)

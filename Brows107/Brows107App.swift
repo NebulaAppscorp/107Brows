@@ -76,6 +76,9 @@ struct AppRootView: View {
     private var effectiveColorScheme: ColorScheme? {
         welcomeGate && !vault.paywallUp ? .light : vault.preferredScheme
     }
+    private var appLocale: Locale {
+        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+    }
 
 
     var body: some View {  
@@ -108,6 +111,7 @@ struct AppRootView: View {
             }
         }
         .preferredColorScheme(effectiveColorScheme)
+        .environment(\.locale, appLocale)
         .onOpenURL { linkURL in
             vault.navigateInput(linkURL.absoluteString)
         }
@@ -181,7 +185,7 @@ struct AppRootView: View {
             Text(vault.bannerText ?? "")
         }
         .alert(
-            vault.releaseBanner == .force ? "Update required" : "Update available",
+            vault.releaseBanner == .force ? String(localized: "Update required") : String(localized: "Update available"),
             isPresented: Binding(get: { vault.releaseBanner != nil }, set: { if !$0 { vault.releaseBanner = nil } })
         ) {
             if vault.releaseBanner == .soft { Button("Later", role: .cancel) { vault.releaseBanner = nil } }
@@ -199,15 +203,16 @@ struct AppRootView: View {
                         } catch {
                             logSwallowed(error)
                         }
-                        vault.bannerText = "Can’t open the update right now, try again in a bit."
+                        vault.bannerText = String(localized: "Can’t open the update right now, try again in a bit.")
                     }
                 }
             }
         } message: {
-            Text(
+            Text(LocalizedStringKey(
                 vault.releaseBanner == .force
                     ? "This version is no longer supported. Update to keep browsing."
-                    : "A new version is ready with faster page loading and better answers.")
+                    : "A new version is ready with faster page loading and better answers."
+            ))
         }
         .onChange(of: lifecyclePhase) { _, slot in
             if slot == .background { vault.flushSnapshot() }
@@ -223,14 +228,19 @@ struct AppRootView: View {
         .task(priority: .utility) {
             await Task.yield()
             _ = LinkPulse.singleton
-            let setupError = await Task.detached(priority: .utility) { () -> String? in
+            do {
+                let apphudUserID = try await ApphudBootstrap.currentUserID()
+                let setupError = await Task.detached(priority: .utility) { () -> String? in
                 #if DEBUG
-                    do { try APIKeyVault.installDebugKeychainConnection() } catch { return error.localizedDescription }
+                    do { try APIKeyVault.installDebugKeychainConnection(apphudUserID: apphudUserID) } catch { return error.localizedDescription }
                 #endif
-                APIBootstrap.primeAPIVault()
-                return nil
-            }.value
-            if let setupError { vault.bannerText = setupError }
+                    do { try APIBootstrap.primeAPIVault(apphudUserID: apphudUserID) } catch { return error.localizedDescription }
+                    return nil
+                }.value
+                if let setupError { vault.bannerText = setupError }
+            } catch {
+                vault.bannerText = error.localizedDescription
+            }
         }
         .task(priority: .background) {
             ContentBlockerEngine.prewarm()

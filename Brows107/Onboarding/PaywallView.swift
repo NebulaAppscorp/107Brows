@@ -165,7 +165,7 @@ struct PaywallView: View {
         }
     }
 
-    private var purchaseCTALabel: String {
+    private var purchaseCTALabel: LocalizedStringKey {
         guard purchase.pickedPlanID == "yearly", !usesSampleData else { return "Continue" }
         if purchase.chosenProduct?.subscription?.introductoryOffer != nil {
             return "Start 3-day free trial"
@@ -218,7 +218,7 @@ struct PaywallView: View {
 // MARK: - Private helpers
 extension PaywallView {
     // benefit row
-    private func benefitRow(_ headingText: String, _ subtitle: String, _ iconName: String) -> some View {
+    private func benefitRow(_ headingText: LocalizedStringKey, _ subtitle: LocalizedStringKey, _ iconName: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: iconName)
                 .font(.ui(14))
@@ -240,7 +240,7 @@ extension PaywallView {
 
 
     // paywall plan tile
-    private func paywallPlanTile(_ id: String, headingText: String, price: String) -> some View {
+    private func paywallPlanTile(_ id: String, headingText: LocalizedStringKey, price: String) -> some View {
         let planActive = purchase.pickedPlanID == id
         return Button {
             self.purchase.pickedPlanID = id

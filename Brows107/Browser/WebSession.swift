@@ -394,7 +394,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             completionHandler(destination)
         } catch {
             completionHandler(nil)
-            vaultRef?.bannerText = "There is not enough space to save this file."
+            vaultRef?.bannerText = String(localized: "There is not enough space to save this file.")
         }
     }
 
@@ -411,7 +411,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {  
         downloadDestinations.removeValue(forKey: ObjectIdentifier(download))
-        vaultRef?.bannerText = "Download failed — tap the link again to retry."
+        vaultRef?.bannerText = String(localized: "Download failed — tap the link again to retry.")
     }
 
 
@@ -484,7 +484,10 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
               if (!query) return { count: 0, index: 0 };
               const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
               const matches = [];
+              const matchRects = [];
               const isVisible = (element) => {
+                if (!element || element.closest('script,style,noscript,svg,template,[hidden],[inert],[aria-hidden="true"]')) return false;
+                if (typeof element.checkVisibility === 'function' && !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
                 for (let current = element; current; current = current.parentElement) {
                   if (current.hidden || current.getAttribute('aria-hidden') === 'true') return false;
                   const style = getComputedStyle(current);
@@ -493,6 +496,40 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
                 }
                 return true;
               };
+              const visibleRect = (range) => {
+                const pieces = Array.from(range.getClientRects()).filter(rect => rect.width > 0.5 && rect.height > 0.5);
+                if (!pieces.length) return null;
+                let rect = range.getBoundingClientRect();
+                let clipped = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+                let ancestor = range.startContainer.parentElement;
+                while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
+                  const style = getComputedStyle(ancestor);
+                  const clipsX = /(hidden|clip|scroll|auto)/.test(style.overflowX);
+                  const clipsY = /(hidden|clip|scroll|auto)/.test(style.overflowY);
+                  if (clipsX || clipsY) {
+                    const bounds = ancestor.getBoundingClientRect();
+                    if (clipsX) {
+                      clipped.left = Math.max(clipped.left, bounds.left);
+                      clipped.right = Math.min(clipped.right, bounds.right);
+                    }
+                    if (clipsY) {
+                      clipped.top = Math.max(clipped.top, bounds.top);
+                      clipped.bottom = Math.min(clipped.bottom, bounds.bottom);
+                    }
+                    if (clipped.right - clipped.left <= 0.5 || clipped.bottom - clipped.top <= 0.5) return null;
+                  }
+                  ancestor = ancestor.parentElement;
+                }
+                return clipped;
+              };
+              const duplicatesVisibleMatch = (candidate) => matchRects.some(existing => {
+                const width = Math.max(0, Math.min(candidate.right, existing.right) - Math.max(candidate.left, existing.left));
+                const height = Math.max(0, Math.min(candidate.bottom, existing.bottom) - Math.max(candidate.top, existing.top));
+                const overlap = width * height;
+                const candidateArea = Math.max(1, (candidate.right - candidate.left) * (candidate.bottom - candidate.top));
+                const existingArea = Math.max(1, (existing.right - existing.left) * (existing.bottom - existing.top));
+                return overlap / Math.min(candidateArea, existingArea) >= 0.82;
+              });
               let node;
               while ((node = walker.nextNode())) {
                 if (!node.nodeValue || !node.nodeValue.trim() || node.parentElement?.closest('script,style,noscript,svg,template,[aria-hidden="true"]')) continue;
@@ -504,7 +541,11 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
                   const range = document.createRange();
                   range.setStart(node, position);
                   range.setEnd(node, position + query.length);
-                  if (range.getClientRects().length) matches.push(range);
+                  const rect = visibleRect(range);
+                  if (rect && !duplicatesVisibleMatch(rect)) {
+                    matches.push(range);
+                    matchRects.push(rect);
+                  }
                   start = position + query.length;
                 }
               }

@@ -178,15 +178,15 @@ extension View {
     /// Bottom browser toolbar: `safeAreaBar` on iOS 26+, overlay fallback for older SDK checks.
     @ViewBuilder
     func browsBrowserBottomToolbar<Bar: View>(shows: Bool, @ViewBuilder bar: () -> Bar) -> some View {
-        if #available(iOS 26.0, *) {
+        if !shows {
+            self
+        } else if #available(iOS 26.0, *) {
             safeAreaBar(edge: .bottom, spacing: 0) {
-                if shows { bar() }
+                bar()
             }
         } else {
             overlay(alignment: .bottom) {
-                if shows {
-                    bar()
-                }
+                bar()
             }
         }
     }
@@ -291,12 +291,12 @@ struct BrandMark: View {
 /// Full-width green call-to-action.
 struct PrimaryButton: View {
     // heading text
-    let headingText: String
+    let headingText: LocalizedStringKey
     var enabled = true
     let action: () -> Void
     @Environment(\.colorScheme) private var interfaceScheme
 
-    init(_ headingText: String, enabled: Bool = true, action: @escaping () -> Void) {
+    init(_ headingText: LocalizedStringKey, enabled: Bool = true, action: @escaping () -> Void) {
         self.headingText = headingText
         self.enabled = enabled
         self.action = action
@@ -346,7 +346,7 @@ struct IconButton: View {
 struct SectionCaption: View {
     let draftText: String
     var body: some View {
-        Text(draftText).font(.ui(13)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        Text(LocalizedStringKey(draftText)).font(.ui(13)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -359,8 +359,8 @@ struct PlainRow: View {
         HStack(spacing: 12) {
             Image(systemName: iconName).font(.ui(20)).foregroundStyle(Palette.brandInk).frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
-                Text(headingText).foregroundStyle(.primary)
-                if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
+                Text(LocalizedStringKey(headingText)).foregroundStyle(.primary)
+                if let subtitle { Text(LocalizedStringKey(subtitle)).font(.subheadline).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
         }.padding(.vertical, 5)
@@ -377,7 +377,7 @@ struct NoticeBlock: View {
         ContentUnavailableView {
             Label(headingText, systemImage: iconName)
         } description: {
-            Text(description)
+            Text(LocalizedStringKey(description))
         } actions: {
             if let action { Button("Try again", action: action).browsGlassProminentButtonStyle().tint(Palette.brandInk) }
         }

@@ -125,13 +125,13 @@ struct FindTextInput: UIViewRepresentable {
         field.font = .systemFont(ofSize: 17)  
         field.textColor = .label
         field.tintColor = UIColor(Palette.brandInk)
-        field.placeholder = "Find"
+        field.placeholder = String(localized: "Find")
         field.returnKeyType = .search
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
         field.spellCheckingType = .no
         field.clearButtonMode = .never
-        field.accessibilityLabel = "Find on page"
+        field.accessibilityLabel = String(localized: "Find on page")
         field.text = draftText
         field.preventResignWhileFinding = autoFocus
         field.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)

@@ -122,17 +122,17 @@ extension EditBookmarkView {
     // labeled field
     private func labeledField(_ label: String, text draftText: Binding<String>, addressStyle: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .font(.ui(13))
                 .foregroundStyle(Color(uiColor: .tertiaryLabel))
             Group {
                 if addressStyle {
-                    TextField(label, text: draftText)
+                    TextField(String(localized: String.LocalizationValue(label)), text: draftText)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                 } else {
-                    TextField(label, text: draftText)
+                    TextField(String(localized: String.LocalizationValue(label)), text: draftText)
                 }
             }
             .font(.ui(17))

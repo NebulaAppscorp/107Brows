@@ -146,14 +146,19 @@ struct VisualMatchesView: View {
     }
     private var matchBlurb: String {
         if questionMode {
-            return visualCatalog.isEmpty ? "No direct matches" : "\(visualCatalog.count) direct matches"
+            return visualCatalog.isEmpty
+                ? String(localized: "No direct matches")
+                : String(format: String(localized: "%lld direct matches"), visualCatalog.count)
         }
         return switch searchPhase {
-        case .results: visualHits == nil ? "42 visual matches found" : "\(visualCatalog.count) visual matches found"
-        case .empty: "No visual matches"
-        case .unreadable: "Couldn’t read this image"
-        case .offline: "Not sent yet"
-        case .loading: "Looking for matches…"
+        case .results:
+            visualHits == nil
+                ? String(localized: "42 visual matches found")
+                : String(format: String(localized: "%lld visual matches found"), visualCatalog.count)
+        case .empty: String(localized: "No visual matches")
+        case .unreadable: String(localized: "Couldn’t read this image")
+        case .offline: String(localized: "Not sent yet")
+        case .loading: String(localized: "Looking for matches…")
         }
     }
     private var masonryVisible: Bool { searchPhase == .results || searchPhase == .loading }
@@ -238,7 +243,7 @@ struct VisualMatchesView: View {
                     stateBlock
                 }
             }
-            .navigationTitle(questionMode ? "Photo answer" : "Visual matches").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(questionMode ? String(localized: "Photo answer") : String(localized: "Visual matches"))
             .browsLiquidNavBar()
             // native toolbar, so the glass comes for free
             .toolbar {
@@ -291,7 +296,9 @@ struct VisualMatchesView: View {
                     .font(.ui(28))
                     .foregroundStyle(offline || unreadable ? .white : Palette.brandInk)
             }
-            Text(unreadable ? "Couldn’t read this image" : offline ? "You’re offline" : "Nothing matched this photo")
+            Text(LocalizedStringKey(
+                unreadable ? "Couldn’t read this image" : offline ? "You’re offline" : "Nothing matched this photo"
+            ))
                 .font(.ui(20, weight: .semibold)).browsExactLineHeight(25)
                 .padding(.top, 18)
             Text(

@@ -16,48 +16,17 @@ struct ReaderChromeView: View {
     var onShowOriginal: () -> Void
     @State private var bodyFontSize: CGFloat = 18
 
+    private var topInset: CGFloat {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)?
+            .safeAreaInsets.top ?? 0
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Reader")
-                    .font(.ui(15, weight: .semibold))
-                    .foregroundStyle(Palette.mutedLabel)
-                Spacer()
-                HStack(spacing: 18) {
-                    Menu {
-                        Button {
-                            bodyFontSize = max(14, bodyFontSize - 2)
-                        } label: {
-                            Label("Smaller Text", systemImage: "textformat.size.smaller")
-                        }
-                        Button {
-                            bodyFontSize = 18
-                        } label: {
-                            Label("Default Text Size", systemImage: "textformat")
-                        }
-                        Button {
-                            bodyFontSize = min(30, bodyFontSize + 2)
-                        } label: {
-                            Label("Larger Text", systemImage: "textformat.size.larger")
-                        }
-                    } label: {
-                        Image(systemName: "textformat.size")
-                            .font(.ui(17))
-                            .foregroundStyle(.primary)
-                            .frame(width: 36, height: 36)
-                            .contentShape(Rectangle())
-                    }
-                    Button("Show original", action: onShowOriginal)
-                        .font(.ui(15, weight: .semibold))
-                        .foregroundStyle(Palette.brandInk)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 14)
-            .padding(.bottom, 16)
-            .frame(maxWidth: .infinity)
-            // background goes behind everything
-            .background(Palette.readerChrome.ignoresSafeArea(edges: .top))
+        ZStack(alignment: .top) {
+            Palette.readerChrome.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -67,7 +36,7 @@ struct ReaderChromeView: View {
                         .lineSpacing(6)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 36)
+                        .padding(.top, topInset + 76)
                         .padding(.bottom, 18)
                     if pageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Text("This page doesn’t contain readable text.")
@@ -83,12 +52,49 @@ struct ReaderChromeView: View {
                     }
                 }
                 .padding(.horizontal, 26)
-                .padding(.bottom, 120)
+                .padding(.bottom, 36)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
+            .browsScrollEdgeEffectHidden()
+
+            HStack(spacing: 10) {
+                Spacer(minLength: 20)
+                Menu {
+                    Button {
+                        bodyFontSize = max(14, bodyFontSize - 2)
+                    } label: {
+                        Label("Smaller Text", systemImage: "textformat.size.smaller")
+                    }
+                    Button {
+                        bodyFontSize = 18
+                    } label: {
+                        Label("Default Text Size", systemImage: "textformat")
+                    }
+                    Button {
+                        bodyFontSize = min(30, bodyFontSize + 2)
+                    } label: {
+                        Label("Larger Text", systemImage: "textformat.size.larger")
+                    }
+                } label: {
+                    Image(systemName: "textformat.size")
+                        .font(.ui(17))
+                        .foregroundStyle(Palette.brandInk)
+                        .frame(width: 44, height: 44)
+                        .background(.regularMaterial, in: Circle())
+                        .contentShape(Circle())
+                }
+                Button("Show original", action: onShowOriginal)
+                    .font(.ui(15, weight: .semibold))
+                    .foregroundStyle(Palette.brandInk)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .background(.regularMaterial, in: Capsule())
+            }
+            .padding(.top, topInset + 8)
+            .padding(.trailing, 18)
         }
-        .background(Palette.readerChrome.ignoresSafeArea())
+        .ignoresSafeArea()
     }
 }
 
@@ -237,7 +243,7 @@ extension SampleArticleView {
 
     private func readNextRow(_ headingText: String) -> some View {
         HStack {
-            Text(headingText).font(.ui(15))
+            Text(LocalizedStringKey(headingText)).font(.ui(15))
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.ui(12, weight: .semibold))

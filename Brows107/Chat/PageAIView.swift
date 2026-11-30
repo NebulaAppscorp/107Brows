@@ -34,7 +34,7 @@ struct PageAIView: View {
     @State private var didSeed = false
     @State private var selectedPassage: String?
     @State private var pageTextPrimed = false
-    @State private var assistErrorDetail = "Something went wrong on our side. Try again in a moment."
+    @State private var assistErrorDetail = String(localized: "Something went wrong on our side. Try again in a moment.")
 
     private var review: String { vault.launchScenario ?? "" }
     private var headingText: String { assistStage == .panel ? "AI" : vault.pageAssistKind }
@@ -147,7 +147,7 @@ struct PageAIView: View {
 
     private var sheetTitleBar: some View {
         HStack(spacing: u(10)) {
-            Text(headingText).font(.ui(u(20), weight: .regular)).foregroundStyle(.primary)
+            Text(LocalizedStringKey(headingText)).font(.ui(u(20), weight: .regular)).foregroundStyle(.primary)
             Spacer(minLength: u(10))
             Button {
                 dismissSheet()
@@ -231,7 +231,7 @@ struct PageAIView: View {
 extension PageAIView {
     // Assist caption line
     private func assistCaptionLine(_ s: String, first: Bool = false) -> some View {
-        Text(s).font(.ui(u(13))).foregroundStyle(Color(uiColor: .tertiaryLabel)).frame(height: u(18)).padding(
+        Text(LocalizedStringKey(s)).font(.ui(u(13))).foregroundStyle(Color(uiColor: .tertiaryLabel)).frame(height: u(18)).padding(
             .top, first ? 0 : u(5)
         ).padding(.bottom, u(5))
     }
@@ -249,12 +249,12 @@ extension PageAIView {
             HStack(spacing: u(12)) {
                 Image(asset).resizable().frame(width: u(28), height: u(28))
                 VStack(alignment: .leading, spacing: u(2)) {
-                    Text(headingText).font(.ui(u(16))).foregroundStyle(
+                    Text(LocalizedStringKey(headingText)).font(.ui(u(16))).foregroundStyle(
                         disabled ? Color(uiColor: .quaternaryLabel) : Color.primary
                     ).frame(height: u(21))
                     // handle hint if it is there  
                     if let hint {
-                        Text(hint).font(.ui(u(12))).foregroundStyle(Color(uiColor: .tertiaryLabel)).frame(height: u(16))
+                        Text(LocalizedStringKey(hint)).font(.ui(u(12))).foregroundStyle(Color(uiColor: .tertiaryLabel)).frame(height: u(16))
                     }
                 }
                 Spacer(minLength: 0)
@@ -284,7 +284,7 @@ extension PageAIView {
                     )
                     // fixed size from the design
                     .frame(width: 18, height: 18)
-                    Text(steps[i]).font(.ui(16)).foregroundStyle(
+                    Text(LocalizedStringKey(steps[i])).font(.ui(16)).foregroundStyle(
                         i == 1 && assistStage == .generating ? Color.primary : Color.secondary)
                 }
             }
@@ -298,13 +298,15 @@ extension PageAIView {
                 }.padding(.top, 10)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(assistStage == .stopped ? "Generation stopped" : "Connection lost").font(
+                    Text(LocalizedStringKey(assistStage == .stopped ? "Generation stopped" : "Connection lost")).font(
                         .ui(17, weight: .semibold))
-                    Text(
+                    Text(LocalizedStringKey(
                         assistStage == .stopped
                             ? "You stopped before the answer finished." : "Check your connection and try again."
-                    ).font(.ui(15)).foregroundStyle(Color(uiColor: .secondaryLabel))
-                    Button(assistStage == .stopped ? "Start over" : "Try again") { runPageAIAction("Summarize this page") }
+                    )).font(.ui(15)).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    Button(
+                        assistStage == .stopped ? String(localized: "Start over") : String(localized: "Try again")
+                    ) { runPageAIAction("Summarize this page") }
                         .browsGlassProminentButtonStyle().tint(Palette.brandInk)
                 }.padding(.top, 6) 
             }
@@ -420,8 +422,8 @@ extension PageAIView {
                 .foregroundStyle(Palette.brandInk)
                 .frame(width: size, height: size)
                 .background(Palette.brandWash, in: Circle())
-            Text(t).font(.ui(17, weight: .semibold)).foregroundStyle(.primary)
-            Text(d).font(.ui(15)).foregroundStyle(Color(uiColor: .secondaryLabel)).multilineTextAlignment(.center)
+            Text(LocalizedStringKey(t)).font(.ui(17, weight: .semibold)).foregroundStyle(.primary)
+            Text(LocalizedStringKey(d)).font(.ui(15)).foregroundStyle(Color(uiColor: .secondaryLabel)).multilineTextAlignment(.center)
             if retry {
                 Button("Try again") { assistStage = .panel }.browsGlassProminentButtonStyle().tint(Palette.brandInk).padding(
                     .top, 6)
@@ -554,10 +556,13 @@ extension PageAIView {
     private var inputDeck: some View {
         HStack(spacing: u(10)) {
             TextField(
-                assistStage == .generating
-                    ? "Generating…"
-                    : assistStage == .panel || assistStage == .stopped || assistStage == .offline
-                        ? "Ask anything about this page" : "Ask a follow-up", text: $followUp
+                String(localized: String.LocalizationValue(
+                    assistStage == .generating
+                        ? "Generating…"
+                        : assistStage == .panel || assistStage == .stopped || assistStage == .offline
+                            ? "Ask anything about this page" : "Ask a follow-up"
+                )),
+                text: $followUp
             )
             .font(.ui(u(15))).submitLabel(.send).onSubmit { runPageAIAction(followUp) }.disabled(
                 assistStage == .generating)
@@ -635,7 +640,7 @@ extension PageAIView {
                         harvestedPageText = await webLane.harvestReadableText()
                     }
                     guard !harvestedPageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                        assistErrorDetail = "This page doesn’t have readable text for AI."
+                        assistErrorDetail = String(localized: "This page doesn’t have readable text for AI.")
                         assistStage = .error
                         return
                     }
@@ -671,10 +676,10 @@ extension PageAIView {
     private func pageAIErrorBlurb(_ error: Error) -> String {
         // only when there is a api
         if let api = error as? APIError {
-            return api.errorDescription ?? "Something went wrong on our side. Try again in a moment."
+            return api.errorDescription ?? String(localized: "Something went wrong on our side. Try again in a moment.")
         }
         return error.localizedDescription.isEmpty
-            ? "Something went wrong on our side. Try again in a moment." : error.localizedDescription
+            ? String(localized: "Something went wrong on our side. Try again in a moment.") : error.localizedDescription
     }
 }
 

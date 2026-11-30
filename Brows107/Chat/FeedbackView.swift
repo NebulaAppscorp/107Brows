@@ -69,7 +69,7 @@ struct FeedbackView: View {
                         if selection.contains(item) { selection.remove(item) } else { selection.insert(item) }
                     } label: {
                         HStack {
-                            Text(item).font(.ui(17)).foregroundStyle(.primary)
+                            Text(LocalizedStringKey(item)).font(.ui(17)).foregroundStyle(.primary)
                             Spacer()
                             Image(selection.contains(item) ? "check_on" : "check_off").resizable().frame(width: 22, height: 22)
                         }
@@ -99,8 +99,8 @@ struct FeedbackView: View {
         VStack(spacing: 10) {
             Spacer()
             Image(asset).resizable().frame(width: 56, height: 56)
-            Text(t).font(.ui(17, weight: .semibold))
-            Text(d).font(.ui(15)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(LocalizedStringKey(t)).font(.ui(17, weight: .semibold))
+            Text(LocalizedStringKey(d)).font(.ui(15)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if retry {
                 Button("Try again") { feedbackPhase = .editing }.browsGlassProminentButtonStyle().tint(Palette.brandInk).padding(
                     .top, 6)

@@ -90,18 +90,18 @@ struct BrowserHomeView: View {
     // the heading block
     private var heading: some View {
         VStack(alignment: .leading, spacing: vault.incognito ? 10 : 10) {
-            Text(vault.incognito ? "You’re browsing privately" : "Ask any page")
+            Text(LocalizedStringKey(vault.incognito ? "You’re browsing privately" : "Ask any page"))
                 .font(.ui(34, weight: .regular))
                 .tracking(vault.incognito ? 0.4 : 0.05)
                 .foregroundStyle(vault.incognito ? .white : .primary)
                 .lineLimit(vault.incognito ? 1 : 2)
                 .minimumScaleFactor(vault.incognito ? 0.78 : 0.82)
                 .frame(minHeight: 41, alignment: .leading)
-            Text(
+            Text(LocalizedStringKey(
                 vault.incognito
                     ? "Pages you open here won’t appear in your history, and AI won’t read them."
                     : "Summarize, pull out key points, or just ask."
-            )
+            ))
             .font(.ui(15))
             .foregroundStyle(vault.incognito ? Palette.rgb(0xEBEBF5).opacity(0.7) : .secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -130,7 +130,7 @@ struct BrowserHomeView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "message").font(.ui(15)).foregroundStyle(Palette.brandInk).frame(
                                 width: 20, height: 18)
-                            Text(prompt).font(.ui(15)).foregroundStyle(interfaceScheme == .dark ? .white : .primary)
+                            Text(LocalizedStringKey(prompt)).font(.ui(15)).foregroundStyle(interfaceScheme == .dark ? .white : .primary)
                         }
                         .padding(.leading, 14)
                         .padding(.trailing, 16)
@@ -264,7 +264,7 @@ extension BrowserHomeView {
                 .font(.ui(15, weight: .regular))
                 .foregroundStyle(Palette.rgb(0x7C5CFF))
                 .frame(width: 22, height: 22)
-            Text(headingText)
+            Text(LocalizedStringKey(headingText))
                 .font(.ui(15))
                 .foregroundStyle(Palette.rgb(0xEBEBF5).opacity(0.7))
             Spacer(minLength: 0)
