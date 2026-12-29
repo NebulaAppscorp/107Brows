@@ -20,12 +20,13 @@ import UIKit
     var modalLane: ModalRoute?
     var pendingModal: ModalRoute?
     var paywallUp = false
+    var tokenPaywallUp = false
     // work out the welcome up
     var welcomeUp = false
     var releaseBanner: UpdateNotice?
     var incognito = false
     // Work out the web lookup
-    var webLookup = true
+    var webLookup = false
     var deepThink = false
     var assistantModel = "Standard"
     var composerDraft = ""
@@ -423,7 +424,7 @@ extension BrowserStore {
         // local image payload
         let imagePayload = attachedPhoto.map(ImagePayload.init)
         assistantBusy = true
-        let search = webLookup
+        let search = assistantModel == "Pro" && webLookup
         // reasoning
         let reasoning = deepThink
         generationFlight = Task {
@@ -472,7 +473,7 @@ extension BrowserStore {
                         })
                 } else {
                     assistantPayload = try await aiService.relayChat(
-                        remoteChatID: chatRelayID, promptText: composerPlainText, photoJPEG: outgoingJPEG, sourceIDs: [],
+                        remoteChatID: chatRelayID, promptText: composerPlainText, additionalPrompt: nil, photoJPEG: outgoingJPEG, sourceIDs: [],
                         webLookupEnabled: search, think: reasoning, mode: assistantModel == "Pro" ? "Advanced" : "Standard")
                 }
                 try Task.checkCancellation()
@@ -487,6 +488,7 @@ extension BrowserStore {
                 guard !Task.isCancelled,
                     let currentIndex = aiThreads.firstIndex(where: { $0.id == threadKey })
                 else { return }
+                if (error as? APIError) == .balance { presentTokenPaywall() }
                 aiThreads[currentIndex].threadTurns.append(
                     ChatMessage(
                         messageBody: "I couldn’t get a response. \(error.localizedDescription)",
@@ -495,6 +497,11 @@ extension BrowserStore {
                 flushSnapshot()
             }
         }
+    }
+
+    func presentTokenPaywall() {
+        modalLane = nil
+        tokenPaywallUp = true
     }
 
     func createVoiceRealtimeSession() async throws -> (remoteChatID: String, session: DolaRealtimeSession) {
@@ -549,7 +556,7 @@ extension BrowserStore {
             let prompt = aiThreads[index].threadTurns[..<answerIndex].last(where: { $0.fromVisitor })?.messageBody
         else { return }
         assistantBusy = true
-        let search = webLookup
+        let search = assistantModel == "Pro" && webLookup
         let reasoning = deepThink
         generationFlight = Task {
             defer { if !Task.isCancelled { assistantBusy = false } }
@@ -572,7 +579,7 @@ extension BrowserStore {
                         })
                 } else {
                     assistantPayload = try await aiService.relayChat(
-                        remoteChatID: chatRelayID, promptText: prompt, photoJPEG: nil, sourceIDs: [], webLookupEnabled: search,
+                        remoteChatID: chatRelayID, promptText: prompt, additionalPrompt: nil, photoJPEG: nil, sourceIDs: [], webLookupEnabled: search,
                         think: reasoning, mode: assistantModel == "Pro" ? "Advanced" : "Standard")
                 }
                 try Task.checkCancellation()
@@ -589,6 +596,7 @@ extension BrowserStore {
                 guard !Task.isCancelled,
                     let currentIndex = aiThreads.firstIndex(where: { $0.id == conversationID })
                 else { return }
+                if (error as? APIError) == .balance { presentTokenPaywall() }
                 aiThreads[currentIndex].threadTurns.append(
                     ChatMessage(
                         messageBody: "I couldn’t get a response. \(error.localizedDescription)",

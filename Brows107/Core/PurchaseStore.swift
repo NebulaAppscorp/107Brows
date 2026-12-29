@@ -48,23 +48,26 @@ import StoreKit
             return periodMatch
         }
         if normalizedPlan == "lifetime" {
-            return storeKitOffers.first { $0.productType == .nonConsumable }
+            return storeKitOffers.first { $0.type == .nonConsumable }
         }
         if normalizedPlan == "tokens" {
-            return storeKitOffers.first { $0.productType == .consumable }
+            return storeKitOffers.first { $0.type == .consumable }
         }
         return storeKitOffers.first { $0.id.lowercased().contains(normalizedPlan) }
     }
 
     var displayedProducts: [Product] {
         let tokenPlacement = placementID.caseInsensitiveCompare("Tokens") == .orderedSame
-        return storeKitOffers.filter { tokenPlacement ? $0.productType == .consumable : $0.productType != .consumable }
+        return storeKitOffers.filter { product in
+            if tokenPlacement { return product.type == .consumable }
+            return product.type != .consumable
+        }
             .sorted { planSortOrder($0) < planSortOrder($1) }
     }
 
     func planTitle(for product: Product) -> String {
-        if product.productType == .consumable { return product.displayName }
-        if product.productType == .nonConsumable { return String(localized: "Lifetime") }
+        if product.type == .consumable { return product.displayName }
+        if product.type == .nonConsumable { return String(localized: "Lifetime") }
         guard let period = product.subscription?.subscriptionPeriod else { return product.displayName }
         if period.unit == .month { return String(localized: "Monthly") }
         if period.unit == .year { return String(localized: "Yearly") }
@@ -73,8 +76,8 @@ import StoreKit
     }
 
     func selectionID(for product: Product) -> String {
-        if product.productType == .consumable { return product.id }
-        if product.productType == .nonConsumable { return "lifetime" }
+        if product.type == .consumable { return product.id }
+        if product.type == .nonConsumable { return "lifetime" }
         guard let period = product.subscription?.subscriptionPeriod else { return product.id }
         if period.unit == .month { return "monthly" }
         if period.unit == .year { return "yearly" }
@@ -83,8 +86,8 @@ import StoreKit
     }
 
     private func planSortOrder(_ product: Product) -> Int {
-        if product.productType == .consumable { return 4 }
-        if product.productType == .nonConsumable { return 3 }
+        if product.type == .consumable { return 4 }
+        if product.type == .nonConsumable { return 3 }
         guard let period = product.subscription?.subscriptionPeriod else { return 5 }
         if period.unit == .month { return 0 }
         if period.unit == .year { return 1 }
@@ -197,8 +200,13 @@ extension PurchaseStore {
             offers: offerRows
         )
         for product in storeKitBatch {
-            let period = product.subscription?.subscriptionPeriod.map { "\($0.value) \($0.unit)" } ?? "—"
-            PaywallLog.emit(.info, "placement=\(placementKey) product=\(product.id) type=\(product.productType) period=\(period) price=\(product.displayPrice)")
+            let period: String
+            if let subscriptionPeriod = product.subscription?.subscriptionPeriod {
+                period = "\(subscriptionPeriod.value) \(subscriptionPeriod.unit)"
+            } else {
+                period = "—"
+            }
+            PaywallLog.emit(.info, "placement=\(placementKey) product=\(product.id) type=\(product.type) period=\(period) price=\(product.displayPrice)")
         }
         if storeProduct(forPlanID: pickedPlanID) == nil {
             if placementID.caseInsensitiveCompare("Tokens") == .orderedSame, let token = displayedProducts.first {
@@ -256,13 +264,13 @@ extension PurchaseStore {
             let apphudOutcome = await Apphud.purchase(apphudProduct)
             if apphudOutcome.success {
                 purchaseCompleted = true
-                if chosenProduct.productType == .consumable {
+                if chosenProduct.type == .consumable {
                     entitlementActive = false
                 } else {
                     entitlementActive = await ProEntitlement.isSubscribed()
                 }
                 PaywallLog.purchaseOutcome(success: entitlementActive, detail: "apphud entitlement=\(entitlementActive)")
-                if chosenProduct.productType == .consumable { checkoutNotice = "Tokens purchased." }
+                if chosenProduct.type == .consumable { checkoutNotice = "Tokens purchased." }
                 else if !entitlementActive { checkoutNotice = "Your purchase is being confirmed. Try Restore if needed." }
             } else if let purchaseError = apphudOutcome.error {
                 checkoutNotice = purchaseError.localizedDescription

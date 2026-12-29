@@ -311,6 +311,7 @@ struct DocumentAIView: View {
                     let relayPayload = try await vault.aiService.relayChat(
                         remoteChatID: threadRemoteID,
                         promptText: prompt,
+                        additionalPrompt: nil,
                         photoJPEG: nil,
                         sourceIDs: [plainTextSourceID],
                         webLookupEnabled: false,
@@ -327,6 +328,7 @@ struct DocumentAIView: View {
                 requestStoreReview()
             } catch is CancellationError {
             } catch {
+                if (error as? APIError) == .balance { vault.presentTokenPaywall() }
                 if !Task.isCancelled { vault.bannerText = error.localizedDescription }
             }
         }

@@ -147,6 +147,12 @@ struct BrowserRootView: View {
                 case .site: EmptyView()
                 // ai
                 case .ai: PageAIView(webLane: webLane) 
+                case .translate:
+                    if #available(iOS 18.0, *) {
+                        TranslateSelectionView()
+                    } else {
+                        ContentUnavailableView("Translation unavailable", systemImage: "character.book.closed")
+                    }
                 case .menu: EmptyView()
                 case .chats: ConversationsView()
                 case .models: EmptyView()
@@ -201,6 +207,12 @@ struct BrowserRootView: View {
         }
         .onAppear {
             if vault.launchScenario == "menu" { vault.modalLane = .menu }
+        }
+        .sheet(isPresented: Binding(
+            get: { vault.tokenPaywallUp },
+            set: { vault.tokenPaywallUp = $0 }
+        )) {
+            TokenStoreView()
         }
     } 
 }
@@ -453,7 +465,7 @@ extension BrowserRootView {
                 }
                 .padding(.horizontal, 4)
 
-                VStack(spacing: 16) {
+                VStack(spacing: 10) {
                     // One row per element
                     ForEach(Array(actionRows.enumerated()), id: \.offset) { _, row in
                         HStack(spacing: 6) {
@@ -465,28 +477,16 @@ extension BrowserRootView {
                     }
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Privacy and settings")
-                        .font(.ui(13, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        // spacing from the design
-                        .padding(.horizontal, 14)
-                    VStack(spacing: 0) {
-                        menuSettingRow("Protection", menuGlyph: "shield.lefthalf.filled") { vault.modalLane = .protection }
-                        menuRowSeparator
-                        menuSettingRow(vault.incognito ? "Exit private mode" : "Private mode", menuGlyph: "hand.raised") {
-                            vault.toggleIncognito(!vault.incognito)
-                            vault.modalLane = nil
-                        }
-                        menuRowSeparator
-                        menuSettingRow("Home", menuGlyph: "house") { vault.openBrowserHome() }
-                        menuRowSeparator
-                        menuSettingRow("Settings", menuGlyph: "gearshape") { vault.modalLane = .settings }
+                VStack(spacing: 0) {
+                    menuSettingRow("Settings", menuGlyph: "gearshape") { vault.modalLane = .settings }
+                    menuRowSeparator
+                    menuSettingRow("Desktop site", menuGlyph: "globe") {
+                        webLane.toggleDesktopSite()
+                        vault.modalLane = nil
                     }
-                    // spacing from the design
-                    .padding(.horizontal, 14)
-                    .browsGlassBackground(radius: 24)
                 }
+                .padding(.horizontal, 14)
+                .browsGlassBackground(radius: 24)
             }
             // Breathing room
             .padding(.horizontal, 20)
@@ -498,55 +498,67 @@ extension BrowserRootView {
     }
 
     private var menuActions: [BrowserMenuAction] {
-        var actions = [
-            BrowserMenuAction(headingText: "New tab", menuGlyph: "plus", action: { vault.spawnTab() }),
-            BrowserMenuAction(headingText: "Tabs", menuGlyph: "square.on.square", action: { vault.modalLane = .tabs }),
-            BrowserMenuAction(headingText: "Library", menuGlyph: "book", action: { vault.modalLane = .library }),
-            BrowserMenuAction(headingText: "Downloads", menuGlyph: "arrow.down.circle", action: { vault.modalLane = .downloads }),
-            BrowserMenuAction(headingText: "Open PDF", menuGlyph: "doc.richtext", action: { vault.modalLane = .pdf }),
-        ]
-        if let linkURL = vault.currentTab?.pageURL {
-            actions.append(BrowserMenuAction(headingText: "Share", menuGlyph: "square.and.arrow.up", shareURL: linkURL))
-            let saved = vault.isCurrentPagePinned()
-            actions.append(
-                BrowserMenuAction(
-                    headingText: saved ? "Delete from bookmark" : "Add bookmark",
-                    menuGlyph: saved ? "bookmark.fill" : "bookmark",
-                    pinActive: saved,
-                    action: {
-                        if saved { vault.unpinCurrentPage() } else { vault.pinCurrentPage() }
-                        vault.modalLane = nil
-                    }))
-            actions.append(
-                BrowserMenuAction(
-                    headingText: "Find on page", menuGlyph: "doc.text.magnifyingglass",
-                    action: {
-                        webLane.clearInPageFind()
-                        webLane.showFind = true
-                        webLane.findText = ""
-                        webLane.findMatchIndex = 0
-                        webLane.findMatchCount = 0
-                        vault.modalLane = nil
-                    }))
-            actions.append(
-                BrowserMenuAction(
-                    headingText: "Reader", menuGlyph: "doc.plaintext",
-                    action: {
-                        Task {
-                            _ = await webLane.harvestReadableText()
-                            webLane.readerActive = true
-                            vault.modalLane = nil
-                        }
-                    }))
-            actions.append(
-                BrowserMenuAction(
-                    headingText: "Reload", menuGlyph: "arrow.clockwise",
-                    action: {
-                        webLane.liveWebView?.reload()
-                        vault.modalLane = nil
-                    }))
+        guard vault.currentTab?.pageURL != nil else {
+            return [
+                BrowserMenuAction(headingText: "New tab", menuGlyph: "plus", action: { vault.spawnTab() }),
+                BrowserMenuAction(headingText: "Tabs", menuGlyph: "square.on.square", action: { vault.modalLane = .tabs }),
+                BrowserMenuAction(headingText: "Library", menuGlyph: "book", action: { vault.modalLane = .library }),
+                BrowserMenuAction(headingText: "Downloads", menuGlyph: "arrow.down.circle", action: { vault.modalLane = .downloads }),
+                BrowserMenuAction(headingText: "Open PDF", menuGlyph: "doc.richtext", action: { vault.modalLane = .pdf }),
+            ]
         }
-        return actions
+        let linkURL = vault.currentTab!.pageURL!
+        let saved = vault.isCurrentPagePinned()
+        let translationAction: BrowserMenuAction
+        if webLane.pageTranslationTarget != nil {
+            translationAction = BrowserMenuAction(headingText: "Show original", menuGlyph: "character.book.closed", action: {
+                Task {
+                    await webLane.restorePageOriginal()
+                    vault.modalLane = nil
+                }
+            })
+        } else {
+            translationAction = BrowserMenuAction(headingText: "Translate", menuGlyph: "character.book.closed", action: {
+                webLane.queueTranslatePage()
+            })
+        }
+        return [
+            BrowserMenuAction(headingText: "Forward", menuGlyph: "chevron.right", isDisabled: !webLane.canGoForward, action: {
+                webLane.stepHistoryForward()
+                vault.modalLane = nil
+            }),
+            BrowserMenuAction(headingText: "Reload", menuGlyph: "arrow.clockwise", action: {
+                webLane.liveWebView?.reload()
+                vault.modalLane = nil
+            }),
+            BrowserMenuAction(headingText: "Reader", menuGlyph: "doc.plaintext", action: {
+                Task {
+                    _ = await webLane.harvestReadableText()
+                    webLane.readerActive = true
+                    vault.modalLane = nil
+                }
+            }),
+            BrowserMenuAction(headingText: "Find", menuGlyph: "doc.text.magnifyingglass", action: {
+                webLane.clearInPageFind()
+                webLane.showFind = true
+                webLane.findText = ""
+                webLane.findMatchIndex = 0
+                webLane.findMatchCount = 0
+                vault.modalLane = nil
+            }),
+            translationAction,
+            BrowserMenuAction(headingText: "Share", menuGlyph: "square.and.arrow.up", shareURL: linkURL),
+            BrowserMenuAction(headingText: "History", menuGlyph: "clock", action: { vault.modalLane = .library }),
+            BrowserMenuAction(headingText: "Bookmark", menuGlyph: saved ? "bookmark.fill" : "bookmark", pinActive: saved, action: {
+                if saved { vault.unpinCurrentPage() } else { vault.pinCurrentPage() }
+                vault.modalLane = nil
+            }),
+            BrowserMenuAction(headingText: "Downloads", menuGlyph: "arrow.down.circle", action: { vault.modalLane = .downloads }),
+            BrowserMenuAction(headingText: "Private", menuGlyph: "hand.raised", action: {
+                vault.toggleIncognito(!vault.incognito)
+                vault.modalLane = nil
+            }),
+        ]
     }
 
     // menu action tile
@@ -562,6 +574,7 @@ extension BrowserRootView {
                 menuActionLabel(action)
             }
             .buttonStyle(.plain)
+            .disabled(action.isDisabled)
         }  
     }
 
@@ -572,29 +585,27 @@ extension BrowserRootView {
             Image(systemName: action.menuGlyph)
                 .font(.ui(18, weight: .medium))
                 .foregroundStyle(action.pinActive ? Color.white : Color(uiColor: .label))
-                .frame(width: 46, height: 46)
+                .frame(width: 42, height: 42)
                 .background {
                     Group {
                         if action.pinActive {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.brandInk)
+                            Circle().fill(Palette.brandInk)
                         } else {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(.clear)
-                                .browsGlassBackground(radius: 14)
+                            Circle().fill(Palette.raisedFill)
                         }
                     }
                 }
             Text(LocalizedStringKey(action.headingText))
-                .font(.ui(10.5, weight: .regular))
-                .foregroundStyle(Color(uiColor: .secondaryLabel))
+                .font(.ui(10, weight: .regular))
+                .foregroundStyle(action.isDisabled ? Color(uiColor: .tertiaryLabel) : Color(uiColor: .secondaryLabel))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
                 // size matches the mock
-                .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)
+                .frame(maxWidth: .infinity, minHeight: 20, maxHeight: 20)
         }
         // Size matches the mock
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: 62, alignment: .top)
         .contentShape(Rectangle())
     }
 

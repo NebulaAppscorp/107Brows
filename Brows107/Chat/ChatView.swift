@@ -32,12 +32,7 @@ struct ChatView: View {
                                 ChatBubble(turn: turn)
                             }
                             if vault.assistantBusy {
-                                HStack(spacing: 10) {
-                                    ProgressView()
-                                    Text(LocalizedStringKey(vault.webLookup ? "Searching the web…" : "Thinking…"))
-                                        .foregroundStyle(.secondary)
-                                    Spacer()
-                                }
+                                ChatLoadingIndicator()
                                 .padding(.vertical, 10)
                                 .accessibilityIdentifier("chat.generating")
                             }
@@ -83,7 +78,6 @@ struct ChatView: View {
                 .padding(.horizontal, 12)
                 // breathing room
                 .padding(.bottom, Self.keyboardGap)
-                .background(Palette.canvasView.ignoresSafeArea(edges: .bottom))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // background goes behind everything
@@ -176,37 +170,35 @@ struct ChatView: View {
         return VStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    if vault.currentThread?.threadTurns.contains(where: { !$0.fromVisitor }) == true {
-                        // plain button, styling comes from the modifiers
-                        Button {
-                            vault.modalLane = .models
-                        } label: {
-                            HStack(spacing: 8) { 
-                                Image(systemName: "chevron.down")
-                                    .font(.ui(15, weight: .regular))
-                                    .foregroundStyle(Palette.brandInk)
-                                Text(LocalizedStringKey(vault.assistantModel))
-                                    .font(.ui(15))
-                                    .tracking(-0.23)
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(1)
-                            }
-                            // Breathing room
-                            .padding(.leading, 14)
-                            .padding(.trailing, 16)
-                            // Fixed size from the design
-                            .frame(height: 40)
-                            .background {
-                                Capsule()
-                                    .fill(Palette.composerChip)
-                                    .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 2)
-                            }
-                            .overlay(Capsule().stroke(Color.primary.opacity(0.045), lineWidth: 0.5))
+                    Button {
+                        vault.modalLane = .models
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "chevron.down")
+                                .font(.ui(15, weight: .regular))
+                                .foregroundStyle(Palette.brandInk)
+                            Text(LocalizedStringKey(vault.assistantModel))
+                                .font(.ui(15))
+                                .tracking(-0.23)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
                         }
-                        .buttonStyle(.plain)
+                        .padding(.leading, 14)
+                        .padding(.trailing, 16)
+                        .frame(height: 40)
+                        .background {
+                            Capsule()
+                                .fill(Palette.composerChip)
+                                .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 2)
+                        }
+                        .overlay(Capsule().stroke(Color.primary.opacity(0.045), lineWidth: 0.5))
                     }
-                    modeToggle(headingText: "Web search", iconName: "globe", active: vault.webLookup) { vault.webLookup.toggle() }
-                    modeToggle(headingText: "Think", iconName: "lightbulb", active: vault.deepThink) { vault.deepThink.toggle() }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("AI model: \(vault.assistantModel)")
+                    .accessibilityIdentifier("chat.modelPicker")
+                    if vault.assistantModel == "Pro" {
+                        modeToggle(headingText: "Web search", iconName: "globe", active: vault.webLookup) { vault.webLookup.toggle() }
+                    }
                 }
                 .background(Color.clear)
             }
@@ -282,10 +274,11 @@ struct ChatView: View {
                         composerFocused = false
                         showsVoiceChat = true
                     } label: {
-                        Image(systemName: "mic")
-                            .font(.ui(17, weight: .medium))
-                            .foregroundStyle(Palette.brandInk)
-                            .frame(width: 44, height: 44)
+                        Image(systemName: "waveform")
+                            .font(.ui(17, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Palette.brandInk, in: Circle())
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
@@ -314,6 +307,33 @@ struct ChatView: View {
     }
 }
 
+private struct ChatLoadingIndicator: View {
+    @State private var activeDot = 0
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { index in
+                Circle()
+                    .fill(Color(uiColor: .secondaryLabel).opacity(activeDot == index ? 0.9 : 0.35))
+                    .frame(width: 6, height: 6)
+                    .scaleEffect(activeDot == index ? 1.12 : 0.82)
+                    .animation(.easeInOut(duration: 0.22), value: activeDot)
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 28)
+        .background(Palette.composerChip, in: Capsule())
+        .accessibilityLabel("Assistant is responding")
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(260))
+                guard !Task.isCancelled else { return }
+                activeDot = (activeDot + 1) % 3
+            }
+        }
+    }
+}
+
 private extension View {
     @ViewBuilder
     func chatInitialScrollAnchor(hasMessages: Bool) -> some View {
@@ -334,11 +354,11 @@ extension ChatView {
             HStack(spacing: 8) {
                 Image(systemName: iconName)
                     .font(.ui(15, weight: .regular))
-                    .foregroundStyle(active ? Palette.brandInk : Color(uiColor: .secondaryLabel))
+                    .foregroundStyle(active ? Color.white : Color(uiColor: .secondaryLabel))
                 Text(LocalizedStringKey(headingText))
                     .font(.ui(15, weight: active ? .medium : .regular))
                     .tracking(-0.23)
-                    .foregroundStyle(active ? Palette.brandInk : Color(uiColor: .secondaryLabel))
+                    .foregroundStyle(active ? Color.white : Color(uiColor: .secondaryLabel))
                     .lineLimit(1)
             }
             // Breathing room
@@ -349,10 +369,10 @@ extension ChatView {
             .fixedSize(horizontal: true, vertical: false)
             .background {
                 Capsule()
-                    .fill(Palette.canvasView)
+                    .fill(active ? Palette.brandInk : Palette.canvasView)
                     .shadow(color: Color.black.opacity(0.10), radius: 6, x: 0, y: 2)
             }
-            .overlay(Capsule().stroke(Color.primary.opacity(0.045), lineWidth: 0.5))
+            .overlay(Capsule().stroke(active ? Palette.brandInk : Color.primary.opacity(0.045), lineWidth: 0.5))
         }
         if headingText == "Think" {
             button.buttonStyle(.plain).contextMenu {
@@ -450,14 +470,14 @@ private struct VoiceChatView: View {
             VStack(spacing: 18) {
                 ZStack {
                     Circle()
-                        .fill(Palette.brandInk.opacity(isListening || speech.isSpeaking ? 0.14 : 0.08))
+                        .fill(Palette.brandInk.opacity(isListening || isSpeaking ? 0.14 : 0.08))
                         .frame(width: 184, height: 184)
-                        .scaleEffect(isListening || speech.isSpeaking ? 1.08 : 1)
-                        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: isListening || speech.isSpeaking)
+                        .scaleEffect(isListening || isSpeaking ? 1.08 : 1)
+                        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: isListening || isSpeaking)
                     Circle()
                         .fill(Palette.brandInk)
                         .frame(width: 132, height: 132)
-                    Image(systemName: isListening ? "waveform" : (speech.isSpeaking ? "speaker.wave.2.fill" : "mic.fill"))
+                    Image(systemName: isListening ? "waveform" : (isSpeaking ? "speaker.wave.2.fill" : "mic.fill"))
                         .font(.system(size: 42, weight: .medium))
                         .foregroundStyle(.white)
                         .contentTransition(.symbolEffect(.replace))
@@ -553,6 +573,7 @@ private struct VoiceChatView: View {
         } catch is CancellationError {
             dismiss()
         } catch {
+            if (error as? APIError) == .balance { vault.presentTokenPaywall() }
             vault.bannerText = error.localizedDescription
             if sessionID != nil { finishAndClose() } else { dismiss() }
         }
@@ -572,6 +593,7 @@ private struct VoiceChatView: View {
                 try await vault.completeVoiceRealtimeSession(
                     remoteChatID: remoteChatID, sessionID: sessionID, durationSeconds: duration, turns: turns)
             } catch {
+                if (error as? APIError) == .balance { vault.presentTokenPaywall() }
                 vault.bannerText = error.localizedDescription
             }
             dismiss()

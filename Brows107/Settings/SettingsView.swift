@@ -258,7 +258,7 @@ extension SettingsView {
 }
 
 /// Apphud's `Tokens` placement contains consumable credit packs only.
-private struct TokenStoreView: View {
+struct TokenStoreView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var purchase = PurchaseStore(placementID: AppMetadata.apphudTokenPaywallPlacementID)
 

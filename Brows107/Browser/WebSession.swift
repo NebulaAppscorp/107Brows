@@ -20,6 +20,9 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     var canStepBack = false
     var canGoForward = false
     var readerActive = false
+    var desktopSiteEnabled = false
+    var pendingTranslationIsWholePage = false
+    var pageTranslationTarget: String?
     var findText = ""
     var pageText = ""
     var showFind = false
@@ -63,6 +66,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         hostName.allowsExplain = { [weak self] in self?.vaultRef?.incognito != true }
         hostName.listenHandler = { [weak self] in self?.listenToSelection() }
         hostName.explainHandler = { [weak self] in self?.queueExplainFromSelection() }
+        hostName.translateHandler = { [weak self] in self?.queueTranslateFromSelection() }
         hostName.lookUpHandler = { [weak self] in self?.queueLookupFromSelection() }
         hostName.navigationDelegate = self
         hostName.uiDelegate = self
@@ -71,6 +75,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         hostName.isOpaque = false
         hostName.backgroundColor = .clear
         hostName.tintColor = UIColor(Palette.brandInk)
+        hostName.customUserAgent = desktopSiteEnabled ? Self.desktopUserAgent : nil
         hostName.scrollView.backgroundColor = .clear
         hostName.scrollView.isDirectionalLockEnabled = true
         hideScrollEdges(hostName.scrollView)
@@ -93,6 +98,16 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     }
 
     // Step history back
+    private static let desktopUserAgent =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+
+    func toggleDesktopSite() {
+        desktopSiteEnabled.toggle()
+        guard let hostName = liveWebView else { return }
+        hostName.customUserAgent = desktopSiteEnabled ? Self.desktopUserAgent : nil
+        hostName.reload()
+    }
+
     func stepHistoryBack() {
         guard let hostName = liveWebView, hostName.canGoBack else { return }
         hostName.goBack()
@@ -183,6 +198,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         navPending = true
+        pageTranslationTarget = nil
         selectedTextSpeech.stop()
         if vaultRef?.launchScenario.flatMap(PageLoadError.sampleFailure) == nil {
             pageError = nil
@@ -448,6 +464,84 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             selectedTextSpeech.stop()
             selectedTextSpeech.toggle(selection)
         }
+    }
+
+    func queueTranslateFromSelection() {
+        guard let vaultRef, !vaultRef.incognito, let liveWebView else { return }
+        pendingTranslationIsWholePage = false
+        let hostName = liveWebView
+        Task {
+            let selection = await selectedText(in: hostName)
+            guard !selection.isEmpty else { return }
+            vaultRef.quotedSpan = selection
+            vaultRef.modalLane = .translate
+        }
+    }
+
+    func queueTranslatePage() {
+        guard let vaultRef, !vaultRef.incognito, liveWebView != nil else { return }
+        pendingTranslationIsWholePage = true
+        vaultRef.modalLane = .translate
+    }
+
+    func captureTranslatableTextNodes() async -> [String] {
+        guard vaultRef?.incognito != true, let liveWebView else { return [] }
+        let script = """
+        (() => {
+          const ignored = 'SCRIPT,STYLE,NOSCRIPT,TEMPLATE,SVG,CANVAS,INPUT,TEXTAREA,SELECT,OPTION';
+          const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+          const nodes = [];
+          let node;
+          while ((node = walker.nextNode())) {
+            const parent = node.parentElement;
+            if (!parent || parent.closest(ignored) || parent.isContentEditable) continue;
+            if (getComputedStyle(parent).visibility === 'hidden' || getComputedStyle(parent).display === 'none') continue;
+            const text = node.nodeValue || '';
+            if (text.trim().length < 2) continue;
+            nodes.push(node);
+          }
+          window.__browsTranslationNodes = nodes;
+          window.__browsTranslationOriginals = nodes.map(node => node.nodeValue || '');
+          return window.__browsTranslationOriginals;
+        })()
+        """
+        let result = try? await liveWebView.evaluateJavaScript(script)
+        return result as? [String] ?? []
+    }
+
+    func applyPageTranslations(_ strings: [String], target: String) async {
+        guard let liveWebView,
+              let data = try? JSONSerialization.data(withJSONObject: strings),
+              let json = String(data: data, encoding: .utf8) else { return }
+        let script = """
+        (() => {
+          const nodes = window.__browsTranslationNodes || [];
+          const translated = \(json);
+          const count = Math.min(nodes.length, translated.length);
+          for (let i = 0; i < count; i++) if (nodes[i].isConnected) nodes[i].nodeValue = translated[i];
+          return count;
+        })()
+        """
+        _ = try? await liveWebView.evaluateJavaScript(script)
+        pageTranslationTarget = target
+    }
+
+    func restorePageOriginal() async {
+        guard let liveWebView else { return }
+        let script = """
+        (() => {
+          const nodes = window.__browsTranslationNodes || [];
+          const originals = window.__browsTranslationOriginals || [];
+          for (let i = 0; i < Math.min(nodes.length, originals.length); i++) {
+            if (nodes[i].isConnected) nodes[i].nodeValue = originals[i];
+          }
+          delete window.__browsTranslationNodes;
+          delete window.__browsTranslationOriginals;
+          return true;
+        })()
+        """
+        _ = try? await liveWebView.evaluateJavaScript(script)
+        pageTranslationTarget = nil
     }
 
     // queue lookup from selection

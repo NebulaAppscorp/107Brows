@@ -207,6 +207,7 @@ extension ModelPickerView {
         Button {
             if headingText == "Standard" {
                 vault.assistantModel = headingText
+                vault.webLookup = false
                 self.vault.modalLane = nil
             } else {
                 self.vault.assistantModel = headingText

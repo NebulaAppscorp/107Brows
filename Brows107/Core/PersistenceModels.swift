@@ -292,7 +292,7 @@ struct DownloadItem: Identifiable, Codable, Equatable, Sendable {
 
 /// Every sheet the root view can present.
 enum ModalRoute: String, Identifiable {
-    case tabs, library, settings, camera, visualMatches = "matches", downloads, protection, ai, chats, models, pdf, site, search,
+    case tabs, library, settings, camera, visualMatches = "matches", downloads, protection, ai, translate, chats, models, pdf, site, search,
         menu
     var id: String { rawValue }
 }

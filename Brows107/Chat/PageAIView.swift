@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+@preconcurrency import Translation
 
 /// Where the page-AI sheet is: asking, generating, answered, failed.
 private enum PageAIPhase: Equatable {
@@ -152,11 +153,14 @@ struct PageAIView: View {
             Button {
                 dismissSheet()
             } label: {
-                Image(systemName: "checkmark").font(.ui(u(19), weight: .semibold)).foregroundStyle(.white).frame(
-                    width: 44, height: 44)
-                    .contentShape(Circle())
+                Image(systemName: "checkmark")
+                    .font(.ui(u(17), weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: u(44), height: u(44))
+                    .background(Palette.brandInk, in: Circle())
             }
-            .browsGlassProminentButtonStyle().buttonBorderShape(.circle).tint(Palette.brandInk).accessibilityLabel("Done").accessibilityIdentifier("pageAI.done")
+            .buttonStyle(.plain)
+            .accessibilityLabel("Done").accessibilityIdentifier("pageAI.done")
             .padding(.trailing, -u(5.6))
         }.padding(.horizontal, sheetDetent == Self.shortDetent ? u(18) : 20).frame(
             height: sheetDetent == Self.shortDetent ? u(50) : 64, alignment: .top)
@@ -248,7 +252,8 @@ extension PageAIView {
         // tap handler below
         Button(action: action) {
             HStack(spacing: u(12)) {
-                Image(asset).resizable().frame(width: u(28), height: u(28))
+                Image(asset).renderingMode(.template).resizable().foregroundStyle(Palette.brandInk)
+                    .frame(width: u(28), height: u(28))
                 VStack(alignment: .leading, spacing: u(2)) {
                     Text(LocalizedStringKey(headingText)).font(.ui(u(16))).foregroundStyle(
                         disabled ? Color(uiColor: .quaternaryLabel) : Color.primary
@@ -654,7 +659,7 @@ extension PageAIView {
                     let plainTextSourceID = try await vault.aiService.preparePlainText(harvestedPageText)
                     let assistPrompt = q == "Summary" || q.contains("Summarize") ? "Summarize the attached page." : q
                     let slot = try await vault.aiService.relayChat(
-                        remoteChatID: remoteChatID, promptText: assistPrompt, photoJPEG: nil, sourceIDs: [plainTextSourceID],
+                        remoteChatID: remoteChatID, promptText: assistPrompt, additionalPrompt: nil, photoJPEG: nil, sourceIDs: [plainTextSourceID],
                         webLookupEnabled: false, think: vault.deepThink, mode: vault.assistantModel == "Pro" ? "Advanced" : "Standard")
                     try Task.checkCancellation()
                     assistReply = slot
@@ -669,6 +674,7 @@ extension PageAIView {
                 followUp = ""
             } catch is CancellationError {} catch {
                 guard !Task.isCancelled else { return }
+                if (error as? APIError) == .balance { vault.presentTokenPaywall() }
                 if LinkPulse.singleton.linkSevered {
                     assistStage = .offline
                 } else {
@@ -687,6 +693,223 @@ extension PageAIView {
         }
         return error.localizedDescription.isEmpty
             ? String(localized: "Something went wrong on our side. Try again in a moment.") : error.localizedDescription
+    }
+}
+
+/// Uses Apple's on-device Translation framework for selected text or the live page DOM.
+@available(iOS 18.0, *)
+struct TranslateSelectionView: View {
+    @Environment(BrowserStore.self) private var vault
+    @Environment(WebSession.self) private var webLane
+    @Environment(\.dismiss) private var dismiss
+    @State private var sourceText = ""
+    @State private var sourceItems: [String] = []
+    @State private var translatedText: String?
+    @State private var query = ""
+    @State private var targetLocale = TranslateLocale.preferred
+    @State private var isTranslating = false
+    @State private var isShowingOriginal = false
+    @State private var errorText: String?
+    @State private var translationConfiguration: TranslationSession.Configuration?
+
+    private var filteredLocales: [TranslateLocale] {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return TranslateLocale.supported }
+        return TranslateLocale.supported.filter {
+            $0.name.localizedCaseInsensitiveContains(query) || $0.nativeName.localizedCaseInsensitiveContains(query)
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button("Cancel", systemImage: "xmark") { dismiss() }
+                    .labelStyle(.iconOnly)
+                    .font(.ui(16, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, height: 40)
+                    .background(Palette.raisedFill, in: Circle())
+                    .accessibilityLabel("Close translation")
+                Spacer()
+                Text("Translate").font(.ui(17, weight: .semibold))
+                Spacer()
+                Button("Restore original") {
+                    isShowingOriginal = true
+                    translatedText = nil
+                    errorText = nil
+                }
+                .font(.ui(14, weight: .medium))
+                .foregroundStyle(Palette.brandInk)
+                .disabled(translatedText == nil && !isShowingOriginal)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+
+            if let translatedText, !isShowingOriginal {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Translated to \(targetLocale.name)")
+                        .font(.ui(14, weight: .medium)).foregroundStyle(.secondary)
+                    Text(translatedText)
+                        .font(.ui(17)).foregroundStyle(.primary).textSelection(.enabled)
+                    Divider()
+                    Text("Original text")
+                        .font(.ui(13, weight: .medium)).foregroundStyle(.secondary)
+                    Text(sourceText).font(.ui(15)).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+            } else if isShowingOriginal {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Original text").font(.ui(14, weight: .medium)).foregroundStyle(.secondary)
+                    Text(sourceText).font(.ui(17)).foregroundStyle(.primary).textSelection(.enabled)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+            } else {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(Color(uiColor: .secondaryLabel))
+                    TextField("Search languages", text: $query).font(.ui(16)).autocorrectionDisabled()
+                    if !query.isEmpty {
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 44)
+                .background(Palette.raisedFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(.horizontal, 20)
+                .padding(.top, 18)
+
+                if filteredLocales.isEmpty {
+                    ContentUnavailableView("No languages found", systemImage: "character.book.closed", description: Text("Try another language name."))
+                        .frame(maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(filteredLocales) { locale in
+                                Button {
+                                    startTranslation(to: locale)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(locale.name).font(.ui(16)).foregroundStyle(.primary)
+                                            Text(locale.nativeName).font(.ui(13)).foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        if targetLocale.id == locale.id {
+                                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.brandInk)
+                                        }
+                                    }
+                                    .padding(.horizontal, 20).frame(height: 56).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                if locale.id != filteredLocales.last?.id { Divider().padding(.leading, 20) }
+                            }
+                        }
+                        .padding(.top, 8)
+                    }
+                }
+            }
+
+            if isTranslating {
+                HStack(spacing: 10) {
+                    ProgressView().tint(Palette.brandInk)
+                    Text("Translating…").font(.ui(14)).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity).padding(.bottom, 16)
+            } else if let errorText {
+                VStack(spacing: 8) {
+                    Text(errorText).font(.ui(14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Button("Try again") { startTranslation(to: targetLocale) }
+                        .font(.ui(15, weight: .semibold)).foregroundStyle(Palette.brandInk)
+                }
+                .padding(.horizontal, 24).padding(.bottom, 16)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Palette.canvasView.ignoresSafeArea())
+        .presentationDetents([.height(465), .large])
+        .presentationDragIndicator(.visible)
+        .task {
+            if webLane.pendingTranslationIsWholePage {
+                sourceItems = await webLane.captureTranslatableTextNodes()
+                if sourceItems.isEmpty { errorText = String(localized: "No translatable text found on this page.") }
+            } else {
+                sourceText = vault.quotedSpan ?? ""
+                sourceItems = sourceText.isEmpty ? [] : [sourceText]
+            }
+        }
+        .translationTask(translationConfiguration) { session in
+            await translate(using: session)
+        }
+    }
+
+    private func startTranslation(to locale: TranslateLocale) {
+        guard !sourceItems.isEmpty else { errorText = String(localized: "No translatable text found on this page."); return }
+        targetLocale = locale
+        isShowingOriginal = false
+        errorText = nil
+        isTranslating = true
+        translationConfiguration?.invalidate()
+        translationConfiguration = TranslationSession.Configuration(
+            source: nil,
+            target: Locale.Language(identifier: locale.id)
+        )
+    }
+
+    @MainActor private func translate(using session: TranslationSession) async {
+        do {
+            var results: [String] = []
+            let batchSize = 30
+            for start in stride(from: 0, to: sourceItems.count, by: batchSize) {
+                let end = min(start + batchSize, sourceItems.count)
+                let requestTexts = Array(sourceItems[start..<end])
+                let requests = Self.makeTranslationRequests(requestTexts)
+                let responses = try await session.translations(from: requests)
+                results.append(contentsOf: responses.map(\.targetText))
+            }
+            if webLane.pendingTranslationIsWholePage {
+                await webLane.applyPageTranslations(results, target: targetLocale.id)
+                dismiss()
+            } else {
+                translatedText = results.first
+            }
+        } catch {
+            errorText = String(localized: "Translation couldn’t finish. Check that the language is available and try again.")
+        }
+        isTranslating = false
+    }
+
+    nonisolated private static func makeTranslationRequests(_ strings: [String]) -> [TranslationSession.Request] {
+        strings.map { TranslationSession.Request(sourceText: $0) }
+    }
+}
+
+private struct TranslateLocale: Identifiable {
+    let id: String
+    let name: String
+    let nativeName: String
+    static let supported = [
+        Self(id: "ar", name: "Arabic", nativeName: "العربية"),
+        Self(id: "en", name: "English", nativeName: "English"),
+        Self(id: "zh-Hans", name: "Chinese (Simplified)", nativeName: "简体中文"),
+        Self(id: "zh-Hant", name: "Chinese (Traditional)", nativeName: "繁體中文"),
+        Self(id: "fr", name: "French", nativeName: "Français"),
+        Self(id: "de", name: "German", nativeName: "Deutsch"),
+        Self(id: "hi", name: "Hindi", nativeName: "हिन्दी"),
+        Self(id: "it", name: "Italian", nativeName: "Italiano"),
+        Self(id: "ja", name: "Japanese", nativeName: "日本語"),
+        Self(id: "pt", name: "Portuguese", nativeName: "Português"),
+        Self(id: "ru", name: "Russian", nativeName: "Русский"),
+        Self(id: "es", name: "Spanish", nativeName: "Español"),
+        Self(id: "es-MX", name: "Spanish (Mexico)", nativeName: "Español (México)")
+    ]
+    static var preferred: Self {
+        let preferred = Locale.preferredLanguages.first?.lowercased() ?? "en"
+        if preferred.hasPrefix("zh-hant") || preferred.hasPrefix("zh-tw") { return supported.first { $0.id == "zh-Hant" }! }
+        if preferred.hasPrefix("zh") { return supported.first { $0.id == "zh-Hans" }! }
+        if preferred.hasPrefix("es-mx") { return supported.first { $0.id == "es-MX" }! }
+        let primaryCode = preferred.split(separator: "-").first.map(String.init) ?? "en"
+        return supported.first { $0.id.lowercased() == primaryCode } ?? supported.first { $0.id == "en" }!
     }
 }
 

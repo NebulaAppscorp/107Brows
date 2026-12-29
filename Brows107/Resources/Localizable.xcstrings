@@ -744,6 +744,23 @@
         }
       }
     },
+    "AI tokens" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI tokens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 代币"
+          }
+        }
+      }
+    },
     "AI won’t read pages in private tabs." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -791,6 +808,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有书签"
+          }
+        }
+      }
+    },
+    "Allow Microphone access in Settings to use voice chat." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Microphone access in Settings to use voice chat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中允许麦克风访问以使用语音聊天。"
           }
         }
       }
@@ -909,6 +943,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续提问"
+          }
+        }
+      }
+    },
+    "Ask a question out loud." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask a question out loud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请直接说出你的问题。"
           }
         }
       }
@@ -1246,6 +1297,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浏览器"
+          }
+        }
+      }
+    },
+    "Buy tokens" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy tokens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买代币"
           }
         }
       }
@@ -1796,6 +1864,23 @@
         }
       }
     },
+    "Close voice chat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close voice chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭语音聊天"
+          }
+        }
+      }
+    },
     "COFFEE BASICS" : {
       "localizations" : {
         "en" : {
@@ -1842,6 +1927,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "比较两款产品"
+          }
+        }
+      }
+    },
+    "Connecting to Dola voice…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to Dola voice…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接 Dola 语音…"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接…"
           }
         }
       }
@@ -2576,6 +2695,23 @@
         }
       }
     },
+    "End voice chat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End voice chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束语音聊天"
+          }
+        }
+      }
+    },
     "example.com" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2951,6 +3087,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升级到 Pro"
+          }
+        }
+      }
+    },
+    "Getting an answer for you." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting an answer for you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在为你生成回答。"
           }
         }
       }
@@ -3371,6 +3524,23 @@
         }
       }
     },
+    "Lifetime" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久使用"
+          }
+        }
+      }
+    },
     "Light" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3429,6 +3599,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "朗读"
+          }
+        }
+      }
+    },
+    "Listening…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在聆听…"
           }
         }
       }
@@ -3592,6 +3779,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缺少重要信息"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度"
           }
         }
       }
@@ -3972,6 +4176,23 @@
         }
       }
     },
+    "No token packs are available right now." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No token packs are available right now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有可购买的代币包。"
+          }
+        }
+      }
+    },
     "No visual matches" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4257,6 +4478,9 @@
           }
         }
       }
+    },
+    "Original text" : {
+
     },
     "Page" : {
       "extractionState" : "stale",
@@ -4721,6 +4945,23 @@
         }
       }
     },
+    "Preparing a response…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing a response…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备回答…"
+          }
+        }
+      }
+    },
     "Previous match" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4739,6 +4980,7 @@
       }
     },
     "Privacy and settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6118,6 +6360,40 @@
         }
       }
     },
+    "Speak" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speak"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始说话"
+          }
+        }
+      }
+    },
+    "Speaking…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speaking…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在朗读…"
+          }
+        }
+      }
+    },
     "SPECIALTY COFFEE ASSOCIATION   ·   STANDARD 2026" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6306,6 +6582,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止生成"
+          }
+        }
+      }
+    },
+    "Stop listening" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop listening"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止聆听"
           }
         }
       }
@@ -6602,6 +6895,23 @@
         }
       }
     },
+    "Talk naturally. The assistant will answer out loud." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk naturally. The assistant will answer out loud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然地说话，助手会用语音回答。"
+          }
+        }
+      }
+    },
     "Tap Default Browser App" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6615,6 +6925,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轻点“默认浏览器 App”"
+          }
+        }
+      }
+    },
+    "Tap Speak to start talking." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Speak to start talking."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点“开始说话”即可开始。"
           }
         }
       }
@@ -6883,6 +7210,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法完成购买，请重试。"
+          }
+        }
+      }
+    },
+    "The voice connection was interrupted." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The voice connection was interrupted."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音连接已中断。"
+          }
+        }
+      }
+    },
+    "The voice service returned an error." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The voice service returned an error."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音服务返回错误。"
           }
         }
       }
@@ -7164,6 +7525,40 @@
         }
       }
     },
+    "Tokens purchased." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens purchased."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代币购买成功。"
+          }
+        }
+      }
+    },
+    "Tokens unavailable" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tokens unavailable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代币暂不可用"
+          }
+        }
+      }
+    },
     "Too many requests. Please wait a moment and try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7225,6 +7620,15 @@
           }
         }
       }
+    },
+    "Translate" : {
+
+    },
+    "Translated to %@" : {
+
+    },
+    "Translating…" : {
+
     },
     "Try a clearer shot, or get closer to the object." : {
       "extractionState" : "stale",
@@ -7292,6 +7696,9 @@
           }
         }
       }
+    },
+    "Try another language name." : {
+
     },
     "Turn off if you rarely ask about pages — the toolbar gets one button shorter." : {
       "localizations" : {
@@ -7530,6 +7937,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "视觉搜索结果"
+          }
+        }
+      }
+    },
+    "Voice chat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音聊天"
+          }
+        }
+      }
+    },
+    "Voice chat ended" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice chat ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音聊天已结束"
+          }
+        }
+      }
+    },
+    "Voice chat paused" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice chat paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音聊天已暂停"
           }
         }
       }
@@ -7775,6 +8232,23 @@
         }
       }
     },
+    "You can interrupt at any time." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can interrupt at any time."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以随时打断。"
+          }
+        }
+      }
+    },
     "You stopped before the answer finished." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7836,6 +8310,23 @@
         }
       }
     },
+    "Your answer is being read aloud." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your answer is being read aloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在朗读回答。"
+          }
+        }
+      }
+    },
     "Your bookmarks and downloads will stay." : {
       "localizations" : {
         "en" : {
@@ -7848,6 +8339,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "书签和下载内容会保留。"
+          }
+        }
+      }
+    },
+    "Your conversation has been saved." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your conversation has been saved."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话已保存。"
           }
         }
       }
@@ -7900,180 +8408,6 @@
             "value" : "你的购买正在等待批准。"
           }
         }
-      }
-    },
-    "Voice chat" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Voice chat" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语音聊天" } }
-      }
-    },
-    "Listening…" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Listening…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在聆听…" } }
-      }
-    },
-    "Speaking…" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Speaking…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在朗读…" } }
-      }
-    },
-    "Ask a question out loud." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ask a question out loud." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请直接说出你的问题。" } }
-      }
-    },
-    "Getting an answer for you." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Getting an answer for you." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在为你生成回答。" } }
-      }
-    },
-    "Your answer is being read aloud." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your answer is being read aloud." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在朗读回答。" } }
-      }
-    },
-    "Tap Speak to start talking." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tap Speak to start talking." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "轻点“开始说话”即可开始。" } }
-      }
-    },
-    "Stop listening" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop listening" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止聆听" } }
-      }
-    },
-    "Speak" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Speak" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开始说话" } }
-      }
-    },
-    "Close voice chat" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close voice chat" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭语音聊天" } }
-      }
-    },
-    "Connecting…" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connecting…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在连接…" } }
-      }
-    },
-    "Voice chat paused" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Voice chat paused" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语音聊天已暂停" } }
-      }
-    },
-    "Voice chat ended" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Voice chat ended" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语音聊天已结束" } }
-      }
-    },
-    "End voice chat" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "End voice chat" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结束语音聊天" } }
-      }
-    },
-    "Connecting to Dola voice…" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connecting to Dola voice…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在连接 Dola 语音…" } }
-      }
-    },
-    "Talk naturally. The assistant will answer out loud." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Talk naturally. The assistant will answer out loud." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自然地说话，助手会用语音回答。" } }
-      }
-    },
-    "Preparing a response…" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preparing a response…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在准备回答…" } }
-      }
-    },
-    "You can interrupt at any time." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "You can interrupt at any time." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "你可以随时打断。" } }
-      }
-    },
-    "Your conversation has been saved." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your conversation has been saved." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对话已保存。" } }
-      }
-    },
-    "The voice connection was interrupted." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The voice connection was interrupted." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语音连接已中断。" } }
-      }
-    },
-    "The voice service returned an error." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The voice service returned an error." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语音服务返回错误。" } }
-      }
-    },
-    "Allow Microphone access in Settings to use voice chat." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allow Microphone access in Settings to use voice chat." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请在设置中允许麦克风访问以使用语音聊天。" } }
-      }
-    },
-    "AI tokens" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "AI tokens" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "AI 代币" } }
-      }
-    },
-    "Buy tokens" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buy tokens" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "购买代币" } }
-      }
-    },
-    "Lifetime" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Lifetime" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "永久使用" } }
-      }
-    },
-    "Monthly" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Monthly" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "月度" } }
-      }
-    },
-    "Tokens unavailable" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tokens unavailable" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "代币暂不可用" } }
-      }
-    },
-    "No token packs are available right now." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "No token packs are available right now." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目前没有可购买的代币包。" } }
-      }
-    },
-    "Tokens purchased." : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tokens purchased." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "代币购买成功。" } }
       }
     }
   },

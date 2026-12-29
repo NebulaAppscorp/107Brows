@@ -106,6 +106,7 @@ final class PageBleedBox: UIView {
 final class BrowsWebView: WKWebView {
     var listenHandler: (() -> Void)?
     var explainHandler: (() -> Void)?
+    var translateHandler: (() -> Void)?
     var lookUpHandler: (() -> Void)?
     var allowsExplain: (() -> Bool)?
     var sampledPageColor: UIColor?
@@ -121,6 +122,9 @@ final class BrowsWebView: WKWebView {
             self?.lookUpHandler?()
         }
         let explain = UIAction(title: "Explain", image: UIImage(named: "ai_explain")) { [weak self] _ in self?.explainHandler?() }
+        let translate = UIAction(title: String(localized: "Translate"), image: UIImage(systemName: "translate")) { [weak self] _ in
+            self?.translateHandler?()
+        }
         if builder.menu(for: .root) != nil {
             builder.replaceChildren(ofMenu: .root) { elements in
                 self.filteringContextActions(from: elements)
@@ -134,7 +138,7 @@ final class BrowsWebView: WKWebView {
         if builder.menu(for: .lookup) != nil {
             builder.replaceChildren(ofMenu: .lookup) { elements in self.filteringContextActions(from: elements) }
         }
-        var customActions = [lookUp]
+        var customActions = [lookUp, translate]
         if canExplain { customActions.append(explain) }
         let customActionMenu = UIMenu(options: .displayInline, children: customActions)
         if builder.menu(for: .standardEdit) != nil {

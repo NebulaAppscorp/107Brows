@@ -281,6 +281,7 @@ struct BrowserMenuAction: Identifiable {
     let menuGlyph: String
     /// Bookmark tile: white glyph on brand fill when the page is already saved.
     var pinActive = false
+    var isDisabled = false
     var action: (() -> Void)? = nil
     var shareURL: URL? = nil
     var id: String { headingText + menuGlyph }
