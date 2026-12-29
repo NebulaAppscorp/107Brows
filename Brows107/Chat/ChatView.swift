@@ -439,96 +439,36 @@ private struct VoiceChatView: View {
     @State private var isEnding = false
     @State private var didComplete = false
 
+    @State private var captionsOn = false
+
+    private let secondaryText = Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.6)
+
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button {
-                    finishAndClose()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.ui(16, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 44, height: 44)
-                        .background(Palette.raisedFill, in: Circle())
+        GeometryReader { geo in
+            ZStack {
+                voiceBackdrop
+                orb
+                    .position(x: geo.size.width / 2, y: 350)
+                VStack(spacing: 0) {
+                    header
+                        .padding(.horizontal, 16)
+                        .padding(.top, 0)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close voice chat")
-
-                Spacer()
-                Text("Voice chat")
-                    .font(.ui(17, weight: .semibold))
-                Spacer()
-
-                Color.clear.frame(width: 44, height: 44)
-                    .accessibilityHidden(true)
+                statusBlock
+                    .frame(width: geo.size.width)
+                    .position(x: geo.size.width / 2, y: isSpeaking && captionsOn ? 572 : 546)
+                if audio.isReconnecting {
+                    weakConnectionBanner
+                        .frame(width: geo.size.width - 32)
+                        .position(x: geo.size.width / 2, y: 668)
+                }
+                controls
+                    .position(x: geo.size.width / 2, y: geo.size.height - 130 + 46)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-
-            Spacer(minLength: 24)
-
-            VStack(spacing: 18) {
-                ZStack {
-                    Circle()
-                        .fill(Palette.brandInk.opacity(isListening || isSpeaking ? 0.14 : 0.08))
-                        .frame(width: 184, height: 184)
-                        .scaleEffect(isListening || isSpeaking ? 1.08 : 1)
-                        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: isListening || isSpeaking)
-                    Circle()
-                        .fill(Palette.brandInk)
-                        .frame(width: 132, height: 132)
-                    Image(systemName: isListening ? "waveform" : (isSpeaking ? "speaker.wave.2.fill" : "mic.fill"))
-                        .font(.system(size: 42, weight: .medium))
-                        .foregroundStyle(.white)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .accessibilityHidden(true)
-
-                Text(statusTitle)
-                    .font(.ui(24, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                Text(statusDetail)
-                    .font(.ui(16))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
-                    .frame(minHeight: 44)
-
-                if !audio.latestUserText.isEmpty {
-                    Text(audio.latestUserText)
-                        .font(.ui(15))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(4)
-                        .padding(.horizontal, 24)
-                }
-                if !audio.latestAssistantText.isEmpty {
-                    Text(audio.latestAssistantText)
-                        .font(.ui(17, weight: .medium))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(5)
-                        .padding(.horizontal, 24)
-                }
-            }
-
-            Spacer(minLength: 24)
-
-            Button(action: finishAndClose) {
-                Label("End voice chat", systemImage: "phone.down.fill")
-                    .font(.ui(17, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 58)
-                    .background(Color.red, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .disabled(isEnding)
-            .opacity(isEnding ? 0.55 : 1)
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.canvasView.ignoresSafeArea())
+        .background(Color.white.ignoresSafeArea())
         .task { await connect() }
         .onChange(of: audio.phase) { _, phase in
             if case .failed(let reason) = phase { vault.bannerText = reason }
@@ -538,30 +478,193 @@ private struct VoiceChatView: View {
         }
     }
 
-    private var statusTitle: String {
-        switch audio.phase {
-        case .connecting: String(localized: "Connecting…")
-        case .listening: String(localized: "Listening…")
-        case .thinking: String(localized: "Thinking…")
-        case .speaking: String(localized: "Speaking…")
-        case .failed: String(localized: "Voice chat paused")
-        case .ended: String(localized: "Voice chat ended")
+    private var voiceBackdrop: some View {
+        ZStack {
+            Color.white
+            Circle().fill(Palette.rgb(0x00B8F5).opacity(0.35)).frame(width: 400, height: 330).blur(radius: 140)
+                .offset(x: 130, y: -330)
+            Circle().fill(Palette.rgb(0x0066FF).opacity(0.30)).frame(width: 360, height: 300).blur(radius: 150)
+                .offset(x: -140, y: -350)
+            Circle().fill(Palette.rgb(0x2894FF).opacity(0.25)).frame(width: 440, height: 280).blur(radius: 140)
+                .offset(x: -30, y: -300)
         }
+        .ignoresSafeArea()
+    }
+
+    private var header: some View {
+        HStack {
+            Button {
+                finishAndClose()
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.ui(16, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 44, height: 44)
+                    .background(Color.white, in: Circle())
+                    .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.10), radius: 8, y: 4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close voice chat")
+            Spacer()
+            Text("Live").font(.ui(17, weight: .semibold))
+            Spacer()
+            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+        }
+    }
+
+    private var orbDimmed: Bool { audio.isMuted || audio.isReconnecting || audio.phase == .connecting }
+
+    private var orb: some View {
+        let core: CGFloat = {
+            if audio.isReconnecting || audio.isMuted { return 180 }
+            switch audio.phase {
+            case .connecting: return 150
+            case .speaking: return 240
+            case .thinking: return 170
+            default: return 210
+            }
+        }()
+        let gray = audio.isMuted || audio.isReconnecting
+        return ZStack {
+            if audio.phase == .speaking, !gray {
+                Circle().fill(Palette.brandInk.opacity(0.06)).frame(width: 350, height: 350)
+                Circle().fill(Palette.brandInk.opacity(0.08)).frame(width: 296, height: 296)
+            } else if audio.phase == .listening, !gray {
+                Circle().fill(Palette.brandInk.opacity(0.08)).frame(width: 262, height: 262)
+            }
+            Circle()
+                .fill(Palette.brandInk.opacity(0.35))
+                .frame(width: core + 30, height: core + 30)
+                .blur(radius: 48)
+            Circle()
+                .fill(
+                    gray
+                        ? LinearGradient(colors: [Palette.rgb(0xD1D9E5), Palette.rgb(0x99A6BA)], startPoint: .top, endPoint: .bottom)
+                        : LinearGradient(colors: [Palette.rgb(0x9ED1FF), Palette.rgb(0x0066FF)], startPoint: .top, endPoint: .bottom)
+                )
+                .frame(width: core, height: core)
+                .opacity(audio.phase == .connecting && !gray ? 0.9 : 1)
+            Circle()
+                .fill(Color.white.opacity(0.85))
+                .frame(width: core * 0.45, height: core * 0.45)
+                .blur(radius: 36)
+                .offset(x: -core * 0.12, y: -core * 0.05)
+        }
+        .scaleEffect(isListening && !gray ? 1.04 : 1)
+        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: isListening)
+        .animation(.smooth(duration: 0.35), value: core)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var statusBlock: some View {
+        VStack(spacing: 8) {
+            if audio.isReconnecting {
+                Text("Reconnecting…").font(.ui(22, weight: .semibold))
+                Text("Your conversation is saved").font(.ui(15)).foregroundStyle(secondaryText)
+            } else if audio.isMuted {
+                Text("You’re muted").font(.ui(22, weight: .semibold))
+                Text("Tap Unmute to keep talking").font(.ui(15)).foregroundStyle(secondaryText)
+            } else {
+                switch audio.phase {
+                case .connecting:
+                    Text("Connecting…").font(.ui(22, weight: .semibold))
+                    Text("This takes a second").font(.ui(15)).foregroundStyle(secondaryText)
+                case .listening:
+                    Text("Listening").font(.ui(22, weight: .semibold))
+                    Text(audio.latestUserText.isEmpty ? String(localized: "Talk naturally. The assistant will answer out loud.") : "“\(audio.latestUserText)”")
+                        .font(.ui(15)).foregroundStyle(secondaryText)
+                        .multilineTextAlignment(.center).lineLimit(2)
+                case .thinking:
+                    Text("Searching the web")
+                        .font(.ui(14, weight: .medium))
+                        .padding(.horizontal, 18)
+                        .frame(height: 36)
+                        .background(Color.white, in: Capsule())
+                        .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.10), radius: 8, y: 4)
+                case .speaking:
+                    if captionsOn, !audio.latestAssistantText.isEmpty {
+                        Text(audio.latestAssistantText)
+                            .font(.ui(20, weight: .medium))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(4)
+                    }
+                    Text("Speak to interrupt")
+                        .font(.ui(13))
+                        .foregroundStyle(Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.3))
+                        .padding(.top, 4)
+                case .failed(let reason):
+                    Text("Voice chat paused").font(.ui(22, weight: .semibold))
+                    Text(reason).font(.ui(15)).foregroundStyle(secondaryText).multilineTextAlignment(.center)
+                case .ended:
+                    Text("Voice chat ended").font(.ui(22, weight: .semibold))
+                    Text("Your conversation has been saved.").font(.ui(15)).foregroundStyle(secondaryText)
+                }
+            }
+        }
+        .padding(.horizontal, 28)
+    }
+
+    private var weakConnectionBanner: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Weak connection").font(.ui(15, weight: .semibold))
+            Text("We’ll continue as soon as you’re back").font(.ui(13)).foregroundStyle(secondaryText)
+        }
+        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 72)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.10), radius: 8, y: 4)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 0) {
+            controlButton(
+                icon: audio.isMuted ? "mic.slash.fill" : "mic.fill",
+                title: audio.isMuted ? "Unmute" : "Mute",
+                fill: audio.isMuted ? Color.black : Color.white,
+                tint: audio.isMuted ? Color.white : Color.black
+            ) {
+                audio.setMuted(!audio.isMuted)
+            }
+            Spacer()
+            controlButton(
+                icon: "captions.bubble.fill", title: "Captions",
+                fill: captionsOn ? Palette.brandInk : Color.white,
+                tint: captionsOn ? Color.white : Color.black
+            ) {
+                captionsOn.toggle()
+            }
+            Spacer()
+            controlButton(icon: "xmark", title: "End", fill: Palette.rgb(0xFF3B30), tint: .white) {
+                finishAndClose()
+            }
+            .disabled(isEnding)
+            .opacity(isEnding ? 0.55 : 1)
+        }
+        .padding(.horizontal, 60)
+    }
+
+    private func controlButton(
+        icon: String, title: String, fill: Color, tint: Color, action: @escaping () -> Void
+    ) -> some View {
+        VStack(spacing: 8) {
+            Button(action: action) {
+                Image(systemName: icon)
+                    .font(.system(size: 24, weight: .medium))
+                    .foregroundStyle(tint)
+                    .frame(width: 64, height: 64)
+                    .background(fill, in: Circle())
+                    .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.10), radius: 8, y: 4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            Text(LocalizedStringKey(title)).font(.ui(12)).foregroundStyle(secondaryText)
+        }
+        .frame(width: 88)
     }
 
     private var isListening: Bool { audio.phase == .listening }
     private var isSpeaking: Bool { audio.phase == .speaking }
-
-    private var statusDetail: String {
-        switch audio.phase {
-        case .connecting: String(localized: "Connecting to Dola voice…")
-        case .listening: String(localized: "Talk naturally. The assistant will answer out loud.")
-        case .thinking: String(localized: "Preparing a response…")
-        case .speaking: String(localized: "You can interrupt at any time.")
-        case .failed(let reason): reason
-        case .ended: String(localized: "Your conversation has been saved.")
-        }
-    }
 
     private func connect() async {
         do {
@@ -796,12 +899,43 @@ extension ChatBubble {
 
 @MainActor
 final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+    enum ListenState: Equatable { case idle, playing, paused, finished, failed }
+
     @Published private(set) var isSpeaking = false
+    /// Listen player (4287:33228 / 33319 / 33410 / 33508).
+    @Published private(set) var listenState: ListenState = .idle
+    @Published private(set) var listenTitle = ""
+    @Published private(set) var listenFromSelection = true
+    @Published private(set) var spokenCharacters = 0
+    @Published private(set) var speed: Float = 1
+    private(set) var listenText = ""
     private let synthesizer = AVSpeechSynthesizer()
+    private var utteranceOffset = 0
+    private var restarting = false
+
+    static let speeds: [Float] = [0.75, 1, 1.25, 1.5, 2]
 
     override init() {
         super.init()
         synthesizer.delegate = self
+    }
+
+    var listenVisible: Bool { listenState != .idle }
+    var totalCharacters: Int { (listenText as NSString).length }
+    var progress: Double {
+        guard totalCharacters > 0 else { return 0 }
+        if listenState == .finished { return 1 }
+        return min(1, Double(spokenCharacters) / Double(totalCharacters))
+    }
+    /// Rough duration: about 15 characters a second at 1×.
+    private func seconds(forCharacters count: Int) -> Int {
+        Int((Double(count) / (15.0 * Double(speed))).rounded())
+    }
+    var timeLabel: String {
+        let total = seconds(forCharacters: totalCharacters)
+        let done = listenState == .finished ? total : min(total, seconds(forCharacters: spokenCharacters))
+        func fmt(_ v: Int) -> String { String(format: "%d:%02d", v / 60, v % 60) }
+        return "\(fmt(done)) / \(fmt(total))"
     }
 
     // Flips it
@@ -810,29 +944,128 @@ final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerD
             stop()
             return
         }
+        speak(text)
+    }
+
+    /// Starts the Listen player for a selection or the whole page.
+    func startListening(_ text: String, fromSelection: Bool) {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        listenText = clean
+        listenFromSelection = fromSelection
+        listenTitle = fromSelection ? String(localized: "Selected text") : String(localized: "This page")
+        spokenCharacters = 0
+        utteranceOffset = 0
+        guard !clean.isEmpty else {
+            listenState = .failed
+            isSpeaking = false
+            return
+        }
+        speak(clean)
+        listenState = .playing
+    }
+
+    private func speak(_ text: String) {
+        if synthesizer.isSpeaking || synthesizer.isPaused { synthesizer.stopSpeaking(at: .immediate) }
         let utterance = AVSpeechUtterance(string: text)
         let hasCyrillic = text.unicodeScalars.contains { (0x0400...0x052F).contains($0.value) }
         let language = hasCyrillic ? "ru-RU" : (Locale.preferredLanguages.first ?? Locale.current.identifier)
         utterance.voice = AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * speed)
         isSpeaking = true
         synthesizer.speak(utterance)
-    } 
+    }
 
+    func pauseListening() {
+        guard listenState == .playing else { return }
+        synthesizer.pauseSpeaking(at: .word)
+        listenState = .paused
+        isSpeaking = false
+    }
+
+    func resumeListening() {
+        switch listenState {
+        case .paused:
+            synthesizer.continueSpeaking()
+            listenState = .playing
+            isSpeaking = true
+        case .finished, .failed:
+            startListening(listenText, fromSelection: listenFromSelection)
+        default:
+            break
+        }
+    }
+
+    func setSpeed(_ value: Float) {
+        guard value != speed else { return }
+        speed = value
+        guard listenState == .playing || listenState == .paused else { return }
+        let wasPaused = listenState == .paused
+        let ns = listenText as NSString
+        let offset = min(spokenCharacters, ns.length)
+        restarting = true
+        synthesizer.stopSpeaking(at: .immediate)
+        restarting = false
+        utteranceOffset = offset
+        let rest = ns.substring(from: offset)
+        guard !rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            listenState = .finished
+            return
+        }
+        speak(rest)
+        if wasPaused {
+            synthesizer.pauseSpeaking(at: .word)
+            listenState = .paused
+            isSpeaking = false
+        } else {
+            listenState = .playing
+        }
+    }
+
+    func retryListening() {
+        startListening(listenText, fromSelection: listenFromSelection)
+    }
+
+    func closeListening() {
+        stop()
+        listenState = .idle
+        listenText = ""
+        spokenCharacters = 0
+    }
 
     // stops it
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
+        if listenState == .playing || listenState == .paused { listenState = .finished }
+    }
+
+    nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance
+    ) {
+        let location = characterRange.location
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.spokenCharacters = self.utteranceOffset + location
+        }
     }
 
     // speech synthesizer
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor [weak self] in self?.isSpeaking = false }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.isSpeaking = false
+            if self.listenState == .playing {
+                self.spokenCharacters = self.totalCharacters
+                self.listenState = .finished
+            }
+        }
     }
 
-    // speech synthesizer  
+    // speech synthesizer
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor [weak self] in self?.isSpeaking = false }
+        Task { @MainActor [weak self] in
+            guard let self, !self.restarting else { return }
+            self.isSpeaking = false
+        }
     }
 }

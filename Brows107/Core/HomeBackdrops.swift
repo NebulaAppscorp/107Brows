@@ -78,12 +78,12 @@ struct OnboardingBackdrop: View {
 /// Private home backdrop (light bitmap).
 struct PrivateHomeBackdrop: View {
     // current private fill
-    private let privateFill = Palette.rgb(0x0B0713)
+    private let privateFill = Palette.rgb(0x060B16)
     private let washBlobs: [(x: CGFloat, y: CGFloat, stageWidth: CGFloat, h: CGFloat, color: Color, blur: CGFloat)] = [
-        (-130, -170, 400, 330, Palette.rgb(0x5B7CFF), 140),
-        (160, -190, 360, 300, Palette.rgb(0x7C5CFF), 150),
-        (10, -60, 440, 280, Palette.rgb(0xA78BFA), 140),
-        (-120, 100, 400, 250, Palette.rgb(0x1E1A38), 130),
+        (-130, -170, 400, 330, Palette.rgb(0x2882DC), 140),
+        (160, -190, 360, 300, Palette.rgb(0x4A86E8), 150),
+        (10, -60, 440, 280, Palette.rgb(0x609CF5), 140),
+        (-120, 100, 400, 250, Palette.rgb(0x122240), 130),
     ]
 
     var body: some View {

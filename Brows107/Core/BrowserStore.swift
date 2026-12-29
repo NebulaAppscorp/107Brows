@@ -53,16 +53,32 @@ import UIKit
     var tallyTrackers = UserDefaults.standard.integer(forKey: "protection.trackers")
     var tallyRedirects = UserDefaults.standard.integer(forKey: "protection.redirects")
     var answeredPageKeys = Set(UserDefaults.standard.stringArray(forKey: "ai.b107AnsweredPageKeys") ?? [])
+    /// Page URL → chat thread created by "Continue in chat" (4287:40960 / 41262).
+    var pageConversationIDs: [String: UUID] = {
+        guard let data = UserDefaults.standard.data(forKey: "ai.b107PageConversations"),
+            let raw = try? JSONDecoder().decode([String: UUID].self, from: data)
+        else { return [:] }
+        return raw
+    }() {
+        didSet {
+            if let data = try? JSONEncoder().encode(pageConversationIDs) {
+                UserDefaults.standard.set(data, forKey: "ai.b107PageConversations")
+            }
+        }
+    }
     var proEntitlementActive = false
     var currentTab: BrowserTab? { tabStrip.first { $0.id == activeTabKey } }
     var visibleTabs: [BrowserTab] { tabStrip.filter { $0.incognitoTab == incognito } } 
     var currentThread: Conversation? { aiThreads.first { $0.id == activeThreadKey } }
     var preferredScheme: ColorScheme? {
-        incognito ? .dark : chromeTheme == "Dark" ? .dark : chromeTheme == "Light" ? .light : nil
+        // The design is light-only; only private mode keeps its dark look.
+        incognito ? .dark : .light
     }
 
     /// Settings → Appearance. Private mode can still use the light purple backdrop.
     func prefersLightBackdropArt(systemScheme: ColorScheme) -> Bool {
+        // Light-only design: the light artwork is always used outside private mode.
+        if !incognito { return true }
         switch chromeTheme {
         case "Light": return true
         case "Dark": return false

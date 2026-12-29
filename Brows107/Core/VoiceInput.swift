@@ -313,6 +313,49 @@ final class DolaRealtimeAudioClient: ObservableObject {
     @Published private(set) var latestUserText = ""
     @Published private(set) var latestAssistantText = ""
     @Published private(set) var turns: [DolaRealtimeTurn] = []
+    /// Mute (4287:40505): microphone audio is not sent while muted.
+    @Published private(set) var isMuted = false
+    /// Connection lost, trying to restore it (4287:40540).
+    @Published private(set) var isReconnecting = false
+    private var lastSession: DolaRealtimeSession?
+    private var wantsConnection = false
+    private var reconnectTask: Task<Void, Never>?
+
+    func setMuted(_ muted: Bool) {
+        isMuted = muted
+    }
+
+    private func connectionLost() {
+        guard wantsConnection else { return }
+        isReconnecting = true
+        reconnectTask?.cancel()
+        reconnectTask = Task { [weak self] in await self?.reconnectLoop() }
+    }
+
+    private func reconnectLoop() async {
+        var delay: UInt64 = 1_000
+        while !Task.isCancelled, wantsConnection, let session = lastSession {
+            closeTransport()
+            do {
+                try await openSocket(using: session)
+                guard !Task.isCancelled, wantsConnection else { return }
+                isReconnecting = false
+                phase = .listening
+                receiveTask = Task { [weak self] in await self?.receiveEvents() }
+                return
+            } catch {
+                try? await Task.sleep(for: .milliseconds(Int(delay)))
+                delay = min(delay * 2, 8_000)
+            }
+        }
+    }
+
+    private func closeTransport() {
+        receiveTask?.cancel()
+        receiveTask = nil
+        socket?.cancel(with: .goingAway, reason: nil)
+        socket = nil
+    }
 
     private let sampleRate = 24_000.0
     private var socket: URLSessionWebSocketTask?
@@ -324,10 +367,20 @@ final class DolaRealtimeAudioClient: ObservableObject {
     private var socketSession: URLSession?
 
     func connect(using session: DolaRealtimeSession) async throws {
+        lastSession = session
+        wantsConnection = true
         let microphoneAllowed = await VoiceDictationRuntime.requestMicrophonePermission()
         guard microphoneAllowed else { throw RealtimeVoiceError.microphoneDenied }
         try activateAudioSession()
 
+        try await openSocket(using: session)
+        try startAudioEngine()
+        phase = .listening
+        receiveTask = Task { [weak self] in await self?.receiveEvents() }
+    }
+
+    /// Opens the Realtime socket and configures the session. Also used to reconnect.
+    private func openSocket(using session: DolaRealtimeSession) async throws {
         var urlParts = URLComponents(string: "wss://api.openai.com/v1/realtime")!
         urlParts.queryItems = [URLQueryItem(name: "model", value: session.model)]
         guard let socketURL = urlParts.url else { throw APIError.misconfigured }
@@ -363,12 +416,13 @@ final class DolaRealtimeAudioClient: ObservableObject {
                 ],
             ],
         ])
-        try startAudioEngine()
-        phase = .listening
-        receiveTask = Task { [weak self] in await self?.receiveEvents() }
     }
 
     func end() -> [DolaRealtimeTurn] {
+        wantsConnection = false
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        isReconnecting = false
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
         player?.stop()
@@ -452,7 +506,7 @@ final class DolaRealtimeAudioClient: ObservableObject {
     }
 
     private func sendAudio(_ data: Data) async {
-        guard socket != nil, !data.isEmpty else { return }
+        guard socket != nil, !data.isEmpty, !isMuted, !isReconnecting else { return }
         try? await send([
             "type": "input_audio_buffer.append",
             "audio": data.base64EncodedString(),
@@ -479,7 +533,11 @@ final class DolaRealtimeAudioClient: ObservableObject {
                 handle(data)
             } catch {
                 guard !Task.isCancelled else { return }
-                phase = .failed(String(localized: "The voice connection was interrupted."))
+                if wantsConnection {
+                    connectionLost()
+                } else {
+                    phase = .failed(String(localized: "The voice connection was interrupted."))
+                }
                 return
             }
         }

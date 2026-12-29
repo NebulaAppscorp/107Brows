@@ -16,7 +16,7 @@ struct ProtectionView: View {
     @Environment(BrowserStore.self) private var vault
     @Environment(\.dismiss) private var dismissSheet
     @State private var howItWorksOpen = false
-    private let separator = Palette.rgb(0xD6E2DC)
+    private let separator = Palette.rgb(0xD9E3EF)
 
     var body: some View {
         @Bindable var vault = vault

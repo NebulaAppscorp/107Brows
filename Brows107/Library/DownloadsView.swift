@@ -18,7 +18,7 @@ struct DownloadsView: View {
     @State private var deleting: DownloadItem?
     @State private var clearingAll = false
     @State private var openSwipe: UUID?
-    private let rowSeparator = Palette.rgb(0xD6E2DC)
+    private let rowSeparator = Palette.rgb(0xD9E3EF)
     private var items: [DownloadItem] {
         let downloadSource: [DownloadItem]
         if !vault.savedDownloads.isEmpty { 

@@ -463,6 +463,7 @@
       }
     },
     "Active until Mar 12" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -846,6 +847,9 @@
         }
       }
     },
+    "Allow camera" : {
+
+    },
     "Allow Microphone access in Settings to use voice chat." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -884,6 +888,9 @@
           }
         }
       }
+    },
+    "Always translate English" : {
+
     },
     "Answer" : {
       "extractionState" : "stale",
@@ -1366,7 +1373,6 @@
       }
     },
     "Buy tokens" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1400,7 +1406,6 @@
       }
     },
     "Camera access is off" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2047,7 +2052,6 @@
       }
     },
     "Connecting…" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2135,6 +2139,12 @@
         }
       }
     },
+    "Continue conversation" : {
+
+    },
+    "Continue in chat  →" : {
+
+    },
     "Cookies and site data" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2218,6 +2228,9 @@
         }
       }
     },
+    "Couldn’t play audio" : {
+
+    },
     "Couldn’t read this image" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2256,6 +2269,9 @@
           }
         }
       }
+    },
+    "Couldn’t translate" : {
+
     },
     "Dark" : {
       "extractionState" : "stale",
@@ -3118,6 +3134,9 @@
         }
       }
     },
+    "From clipboard" : {
+
+    },
     "General" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3186,7 +3205,11 @@
         }
       }
     },
+    "Get more with Pro" : {
+
+    },
     "Get Pro" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3713,6 +3736,9 @@
         }
       }
     },
+    "Link or text you copied" : {
+
+    },
     "Links from other apps will open here." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3747,6 +3773,9 @@
         }
       }
     },
+    "Listening" : {
+
+    },
     "Listening…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3763,6 +3792,9 @@
           }
         }
       }
+    },
+    "Live" : {
+
     },
     "Loading plans…" : {
       "extractionState" : "stale",
@@ -3994,6 +4026,9 @@
           }
         }
       }
+    },
+    "More languages" : {
+
     },
     "N" : {
       "localizations" : {
@@ -4438,7 +4473,6 @@
       }
     },
     "Not now" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4690,7 +4724,6 @@
       }
     },
     "Open Settings" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4749,6 +4782,7 @@
       }
     },
     "Page AI, chat, and photo search unlocked" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5021,6 +5055,9 @@
           }
         }
       }
+    },
+    "Photos are used for the search you start, and nothing else." : {
+
     },
     "Photos you take or pick here show up in this list." : {
       "extractionState" : "stale",
@@ -5340,7 +5377,6 @@
       }
     },
     "Pro" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5357,6 +5393,7 @@
       }
     },
     "Pro active" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5707,6 +5744,9 @@
           }
         }
       }
+    },
+    "Reconnecting…" : {
+
     },
     "Redirects stopped" : {
       "extractionState" : "stale",
@@ -6272,6 +6312,9 @@
         }
       }
     },
+    "Search with the camera" : {
+
+    },
     "Search with your camera" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6288,6 +6331,9 @@
           }
         }
       }
+    },
+    "Searching the web" : {
+
     },
     "Searching the web for this photo" : {
       "extractionState" : "stale",
@@ -6389,6 +6435,9 @@
           }
         }
       }
+    },
+    "See Pro" : {
+
     },
     "Select text on the page first" : {
       "localizations" : {
@@ -6558,6 +6607,9 @@
         }
       }
     },
+    "Shots are not saved to your library unless you save them." : {
+
+    },
     "Show AI button in toolbar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6576,7 +6628,6 @@
       }
     },
     "Show original" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6687,6 +6738,9 @@
           }
         }
       }
+    },
+    "Speak to interrupt" : {
+
     },
     "Speaking…" : {
       "extractionState" : "stale",
@@ -7274,6 +7328,9 @@
         }
       }
     },
+    "Tap Unmute to keep talking" : {
+
+    },
     "Tell us more (optional)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7611,6 +7668,7 @@
       }
     },
     "Theme" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7870,6 +7928,9 @@
         }
       }
     },
+    "This takes a second" : {
+
+    },
     "This version is no longer supported. Update to keep browsing." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7903,6 +7964,9 @@
           }
         }
       }
+    },
+    "To find what you point at, the app needs access to the camera." : {
+
     },
     "Today" : {
       "extractionState" : "stale",
@@ -8037,6 +8101,9 @@
         }
       }
     },
+    "Translate to" : {
+
+    },
     "Translated to %@" : {
 
     },
@@ -8056,6 +8123,9 @@
           }
         }
       }
+    },
+    "Translating…" : {
+
     },
     "Translation couldn’t finish. Try again." : {
       "extractionState" : "stale",
@@ -8158,7 +8228,7 @@
         }
       }
     },
-    "Try another language name." : {
+    "Turn it on in Settings to search by photo." : {
 
     },
     "Turn off if you rarely ask about pages — the toolbar gets one button shorter." : {
@@ -8206,6 +8276,7 @@
       }
     },
     "Unlimited answers and photo search" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8306,6 +8377,9 @@
         }
       }
     },
+    "Upgrade to Pro and unlock more" : {
+
+    },
     "Version %@ (%@)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8403,6 +8477,7 @@
       }
     },
     "Voice chat" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8419,7 +8494,6 @@
       }
     },
     "Voice chat ended" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8436,7 +8510,6 @@
       }
     },
     "Voice chat paused" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8523,6 +8596,12 @@
           }
         }
       }
+    },
+    "We’ll continue as soon as you’re back" : {
+
+    },
+    "Weak connection" : {
+
     },
     "Web search" : {
       "extractionState" : "stale",
@@ -8744,6 +8823,9 @@
         }
       }
     },
+    "You’re muted" : {
+
+    },
     "You’re offline" : {
       "localizations" : {
         "en" : {
@@ -8821,7 +8903,6 @@
       }
     },
     "Your conversation has been saved." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8836,6 +8917,9 @@
           }
         }
       }
+    },
+    "Your conversation is saved" : {
+
     },
     "Your photo" : {
       "localizations" : {
@@ -8886,6 +8970,9 @@
           }
         }
       }
+    },
+    "YOUR QUESTION" : {
+
     }
   },
   "version" : "1.0"

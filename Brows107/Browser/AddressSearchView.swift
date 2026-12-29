@@ -32,6 +32,8 @@ struct AddressSearchView: View {
     @State private var indexTask: Task<Void, Never>?
     @State private var indexedPages: [IndexedSavedPage] = []
     @State private var rankedHistory: [IndexedSavedPage] = []
+    /// Clipboard holds a URL or text (checked without reading it, so no paste prompt).
+    @State private var clipboardHasContent = false
 
     init(initialText: String = "") {
         _draftText = State(initialValue: initialText)
@@ -84,6 +86,8 @@ struct AddressSearchView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture { queryFocused = false }
+                } else if draftText.isEmpty, clipboardHasContent, !ask {
+                    clipboardSuggestion
                 } else if draftText.isEmpty {
                     VStack(spacing: 0) {
                         Spacer(minLength: 24)
@@ -115,6 +119,7 @@ struct AddressSearchView: View {
             #endif
             privateSearch = vault.incognito || vault.launchScenario == "private"
             if privateSearch, !vault.incognito { vault.toggleIncognito(true) }
+            refreshClipboardState()
             rebuildIndex()
             refreshHistoryMatches(draftText)
             refreshSuggestions(draftText)
@@ -137,6 +142,12 @@ struct AddressSearchView: View {
         // keep derived state in sync
         .onChange(of: vault.visitLedger) { _, _ in scheduleIndexRebuild() }
         .onChange(of: vault.pinnedPages) { _, _ in scheduleIndexRebuild() }
+        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
+            refreshClipboardState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            refreshClipboardState()
+        }
         // cleanup
         .onDisappear {
             suggestTask?.cancel()
@@ -144,6 +155,53 @@ struct AddressSearchView: View {
             indexTask?.cancel()
             VoiceDictation.shared.stop()
         }
+    }
+
+    private func refreshClipboardState() {
+        let board = UIPasteboard.general
+        clipboardHasContent = board.hasURLs || board.hasStrings
+    }
+
+    /// 4287:30037 — "From clipboard" with the paste-and-go row (4287:30025).
+    private var clipboardSuggestion: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("From clipboard")
+                .font(.ui(13, weight: .semibold))
+                .browsExactLineHeight(18)
+                .foregroundStyle(Palette.mutedLabel)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
+            Button(action: pasteAndGo) {
+                HStack(spacing: 10) {
+                    Image(systemName: "doc.on.clipboard")
+                        .font(.ui(15))
+                        .foregroundStyle(.primary)
+                        .frame(width: 20, height: 20)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Link or text you copied")
+                            .font(.ui(17))
+                            .browsExactLineHeight(22)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text("Paste and go")
+                            .font(.ui(12))
+                            .browsExactLineHeight(16)
+                            .foregroundStyle(Palette.brandInk)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 20)
+                .frame(height: 59)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(SearchTapStyle())
+            .accessibilityIdentifier("search.fromClipboard")
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .contentShape(Rectangle())
+        .onTapGesture { queryFocused = false }
     }
 
     // sheet header
@@ -486,7 +544,7 @@ extension AddressSearchView {
     }
 
     private var modeTrack: Color {
-        interfaceScheme == .dark ? Color.white.opacity(0.10) : Palette.rgb(0xEEF2F0)
+        interfaceScheme == .dark ? Color.white.opacity(0.10) : Color.white
     }
 
     // mode chip
@@ -515,7 +573,7 @@ extension AddressSearchView {
 
 
     private var selectedModeFill: Color {
-        interfaceScheme == .dark ? Color.white.opacity(0.18) : .white
+        interfaceScheme == .dark ? Color.white.opacity(0.18) : Palette.rgb(0xF5F6FB)
     } 
 
 

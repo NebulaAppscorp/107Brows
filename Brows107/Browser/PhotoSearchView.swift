@@ -44,7 +44,9 @@ struct PhotoSearchView: View {
 
     var body: some View {
         Group {
-            if matchesVisible {
+            if cameraAuth == .notDetermined, pickedFrame == nil, !matchesVisible {
+                cameraPrePermission
+            } else if matchesVisible {
                 VisualMatchesView(
                     querySnapshot: croppedImage ?? pickedFrame, searchPhase: searchState, visualHits: visualHits,
                     answerText: visualAnswer, questionMode: hasUserQuestion, tapRetry: retryVisualSearch
@@ -75,6 +77,10 @@ struct PhotoSearchView: View {
                         }
                         cameraChrome
                             .zIndex(10)
+                        if (cameraAuth == .denied || cameraAuth == .restricted), pickedFrame == nil {
+                            cameraDeniedState
+                                .zIndex(11)
+                        }
                     }
                     // size matches the mock
                     .frame(width: geo.size.width, height: geo.size.height) 
@@ -97,7 +103,16 @@ struct PhotoSearchView: View {
         .preferredColorScheme(.dark)
         // native toolbar, so the glass comes for free
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear { if !matchesVisible { startCamera() } }  
+        .onAppear {
+            cameraAuth = AVCaptureDevice.authorizationStatus(for: .video)
+            // 4287:31047: explain first; the system prompt follows "Allow camera".
+            if !matchesVisible, cameraAuth != .notDetermined { startCamera() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            let status = AVCaptureDevice.authorizationStatus(for: .video)
+            if status != cameraAuth { cameraAuth = status }
+            if status == .authorized, !matchesVisible, pickedFrame == nil { liveLens.start() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
             guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             keyboardHeight = max(0, UIScreen.main.bounds.height - frame.minY)
@@ -174,6 +189,7 @@ struct PhotoSearchView: View {
     private var cameraChrome: some View {
         GeometryReader { proxy in
             let showSelectionOverlay = editingRegion || (visualSearchBusy && pickedFrame != nil)
+            let cameraBlocked = (cameraAuth == .denied || cameraAuth == .restricted) && pickedFrame == nil
             let stageWidth = proxy.size.width
             let viewportHeight = proxy.size.height
             // work out the top reserve
@@ -204,7 +220,7 @@ struct PhotoSearchView: View {
                             .frame(width: 82, height: 82)
                         ProgressView()
                             .progressViewStyle(.circular)
-                            .tint(Palette.rgb(0x3DDC97))
+                            .tint(Palette.rgb(0x4DA3FF))
                             .scaleEffect(1.8)
                     }
                     // fixed size from the design
@@ -217,7 +233,7 @@ struct PhotoSearchView: View {
                     .accessibilityIdentifier("photo.search.processing")
                     .zIndex(5)
                 }
-                if !showSelectionOverlay {
+                if !showSelectionOverlay, !cameraBlocked {
                     ViewfinderCorners()
                         .stroke(Color.white.opacity(0.9), style: StrokeStyle(lineWidth: 2, lineCap: .butt, lineJoin: .miter))
                         // size matches the mock
@@ -258,16 +274,18 @@ struct PhotoSearchView: View {
                     // spacing from the design
                     .padding(.top, topReserve)
                     Spacer(minLength: 0)
+                    if !cameraBlocked {
                     shutterRow
                         // fixed size from the design
                         .frame(height: 74)
                         .padding(.horizontal, 36)
                         // spacing from the design
                         .padding(.bottom, shutterReserve)
+                    }
                 }
                 // fixed size from the design
                 .frame(width: stageWidth, height: viewportHeight)    
-                if !showSelectionOverlay {
+                if !showSelectionOverlay, !cameraBlocked {
                     hintPill
                         // fixed size from the design
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -302,15 +320,158 @@ struct PhotoSearchView: View {
     }
 
 }
-
 // MARK: - PhotoSearchView helpers
 extension PhotoSearchView {
+
+    // MARK: Camera access (4287:31047 pre-permission, 4287:31102 denied)
+
+    private var cameraPrePermission: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            ZStack(alignment: .topLeading) {
+                Palette.canvasView.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 0) {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Palette.brandInk)
+                        .frame(width: 56, height: 56)
+                        .overlay {
+                            Image(systemName: "camera")
+                                .font(.system(size: 26))
+                                .foregroundStyle(.white)
+                        }
+                    Text("Search with the camera")
+                        .font(.ui(28, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.top, 22)
+                    Text("To find what you point at, the app needs access to the camera.")
+                        .font(.ui(17))
+                        .foregroundStyle(Palette.mutedLabel)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
+                }
+                .padding(.horizontal, 20)
+                .frame(width: w, alignment: .leading)
+                .offset(y: 118)
+
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "camera")
+                            .font(.system(size: 15))
+                            .foregroundStyle(Palette.brandInk)
+                            .frame(width: 22, height: 22)
+                        Text("Photos are used for the search you start, and nothing else.")
+                            .font(.ui(15))
+                            .foregroundStyle(Palette.mutedLabel)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "lock")
+                            .font(.system(size: 15))
+                            .foregroundStyle(Palette.brandInk)
+                            .frame(width: 22, height: 22)
+                        Text("Shots are not saved to your library unless you save them.")
+                            .font(.ui(15))
+                            .foregroundStyle(Palette.mutedLabel)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 18)
+                .frame(width: w - 36, alignment: .leading)
+                .offset(x: 18, y: 328)
+
+                VStack(spacing: 16) {
+                    Spacer(minLength: 0)
+                    Button {
+                        Task {
+                            _ = await AVCaptureDevice.requestAccess(for: .video)
+                            cameraAuth = AVCaptureDevice.authorizationStatus(for: .video)
+                            if cameraAuth == .authorized { liveLens.start() }
+                        }
+                    } label: {
+                        Text("Allow camera")
+                            .font(.ui(17, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(Color(red: 0x18 / 255, green: 0x19 / 255, blue: 0x1B / 255), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("photo.camera.allow")
+                    Button {
+                        dismissSheet()
+                    } label: {
+                        Text("Not now")
+                            .font(.ui(17, weight: .semibold))
+                            .foregroundStyle(Palette.mutedLabel)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 22)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, max(geo.safeAreaInsets.bottom, 40))
+                .frame(width: w, height: geo.size.height)
+
+                Button {
+                    dismissSheet()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.ui(16, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 40, height: 40)
+                        .background(Palette.raisedFill, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
+                .offset(x: 16, y: max(geo.safeAreaInsets.top + 8, 70))
+            }
+        }
+        .preferredColorScheme(.light)
+    }
+
+    private var cameraDeniedState: some View {
+        VStack(spacing: 0) {
+            Circle()
+                .fill(Color.white.opacity(0.16))
+                .frame(width: 64, height: 64)
+                .overlay {
+                    Image(systemName: "camera")
+                        .font(.system(size: 28))
+                        .foregroundStyle(.white)
+                }
+            Text("Camera access is off")
+                .font(.ui(20, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.top, 18)
+            Text("Turn it on in Settings to search by photo.")
+                .font(.ui(15))
+                .foregroundStyle(Color(red: 235 / 255, green: 235 / 255, blue: 245 / 255).opacity(0.7))
+                .padding(.top, 8)
+            Button {
+                if let linkURL = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(linkURL) }
+            } label: {
+                Text("Open Settings")
+                    .font(.ui(17, weight: .semibold))
+                    .foregroundStyle(Color(red: 245 / 255, green: 245 / 255, blue: 245 / 255))
+                    .padding(.horizontal, 24)
+                    .frame(height: 48)
+                    .background(Palette.rgb(0x4DA3FF), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 22)
+            .accessibilityIdentifier("photo.camera.openSettings")
+        }
+        .padding(.horizontal, 40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .offset(y: -8)
+    }
+
     // Photo question field (view)
     private var photoQuestionField: some View {
         HStack(spacing: 8) {
             Image(systemName: "sparkle")
-                .font(.ui(14, weight: .regular))
-                .foregroundStyle(Palette.brandInk)
+                .font(.ui(15, weight: .regular))
+                .foregroundStyle(Palette.rgb(0x4DA3FF))
             TextField("Add a question (optional)", text: $photoQuestion)
                 .focused($photoQuestionFocused)
                 .onSubmit { photoQuestionFocused = false }
@@ -324,8 +485,11 @@ extension PhotoSearchView {
         .padding(.horizontal, 14)
         // size matches the mock
         .frame(maxWidth: .infinity, maxHeight: .infinity) 
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(0.4), lineWidth: 1))
+        .background {
+            Capsule().fill(.ultraThinMaterial)
+            Capsule().fill(Palette.rgb(0x131820))
+        }
+        .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
         .accessibilityIdentifier("photo.question")
     }
 
@@ -381,8 +545,18 @@ extension PhotoSearchView {
                 editingRegion ? confirmRegionSearch() : capture()
             } label: {
                 ZStack {
-                    Circle().stroke(.white, lineWidth: 4)
-                    Circle().fill(Palette.rgb(0x3DDC97)).frame(width: 58, height: 58)
+                    if editingRegion {
+                        // Figma 4287:31165 Confirm: solid #FF4245 circle, white checkmark.
+                        Circle().fill(Palette.rgb(0xFF4245))
+                        Circle().stroke(.white, lineWidth: 4)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(Palette.rgb(0xF5F5F5))
+                    } else {
+                        // Figma 4287:31002/31003 Shutter: white ring 4, core #FF4245.
+                        Circle().stroke(.white, lineWidth: 4)
+                        Circle().fill(Palette.rgb(0xFF4245)).frame(width: 58, height: 58)
+                    }
                 }
                 // Fixed size from the design
                 .frame(width: 74, height: 74)
@@ -417,12 +591,12 @@ extension PhotoSearchView {
         VStack(spacing: 0) {
             ZStack {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Palette.brandInk)
+                    .fill(Palette.rgb(0x4DA3FF))
                     // fixed size from the design
                     .frame(width: 52, height: 52)
                 Image(systemName: "viewfinder")
                     .font(.ui(24))
-                    .foregroundStyle(Palette.rgb(0x0A2E20))
+                    .foregroundStyle(Palette.rgb(0x04162C))
             }
             Spacer().frame(height: 22)
             Text("Point at one thing")
@@ -441,20 +615,20 @@ extension PhotoSearchView {
             Button("Got it") { teachingDismissed = true }
                 .font(.ui(17, weight: .semibold))    
                 .tracking(-0.43)
-                .foregroundStyle(Palette.rgb(0x0A2E20))
+                .foregroundStyle(Palette.rgb(0x04162C))
                 // spacing from the design
                 .padding(.horizontal, 24)
                 // Breathing room
                 .padding(.vertical, 15)
                 // background goes behind everything
-                .background(Palette.brandInk, in: Capsule())
+                .background(Palette.rgb(0x4DA3FF), in: Capsule())
                 .buttonStyle(.plain)
         }
         .padding(22)
         // Size matches the mock
         .frame(width: 330)
         // background fill
-        .background(Palette.rgb(0x141B18), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Palette.rgb(0x131820), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
     }
 
@@ -500,12 +674,12 @@ extension PhotoSearchView {
             ZStack(alignment: .topLeading) {
                 LinearGradient(
                     gradient: Gradient(stops: [
-                        .init(color: Palette.rgb(0x212926), location: 0),
-                        .init(color: Palette.rgb(0x121716), location: 0.55),
-                        .init(color: Palette.rgb(0x080A09), location: 1),
+                        .init(color: Palette.rgb(0x21282D), location: 0),
+                        .init(color: Palette.rgb(0x12171A), location: 0.55),
+                        .init(color: Palette.rgb(0x080A0C), location: 1),
                     ]), startPoint: .top, endPoint: .bottom)
                 Ellipse()
-                    .fill(Palette.rgb(0x3D574D).opacity(0.55))
+                    .fill(Palette.rgb(0x3D5566).opacity(0.55))
                     .frame(width: 360 * stageScale, height: 300 * stageScale)
                     .blur(radius: 90 * stageScale * 0.42)
                     .offset(x: 30 * stageScale, y: 300 * stageScale)

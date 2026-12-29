@@ -37,6 +37,8 @@ struct PageAIView: View {
     @State private var selectedPassage: String?
     @State private var pageTextPrimed = false
     @State private var assistErrorDetail = String(localized: "Something went wrong on our side. Try again in a moment.")
+    /// The question or action this answer belongs to (shown under "YOUR QUESTION").
+    @State private var askedQuestion: String?
 
     private var review: String { vault.launchScenario ?? "" }
     private var headingText: String { assistStage == .panel ? "AI" : vault.pageAssistKind }
@@ -211,6 +213,9 @@ struct PageAIView: View {
                 "doc.text", "Nothing to read here",
                 "This page is mostly an image or hidden behind a login, so there’s no text to work with.", 56, retry: false)
         default:
+            if let saved = savedConversation {
+                continueConversationRow(saved)
+            }
             assistCaptionLine("Read", first: true)
             group {
                 row("Summarize this page", "ai_summarize") { runPageAIAction("Summarize this page") }
@@ -447,6 +452,19 @@ extension PageAIView {
     // answer view
     private var answerView: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let question = displayedQuestion {
+                // 4287:40956–40957
+                Text("YOUR QUESTION")
+                    .font(.ui(u(11), weight: .semibold))
+                    .foregroundStyle(Palette.rgb(0x6E7582))
+                    .padding(.top, u(10))
+                Text(question)
+                    .font(.ui(u(16), weight: .semibold))
+                    .foregroundStyle(Palette.rgb(0x14171C))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, u(6))
+                    .padding(.bottom, u(14))
+            }
             // plain button, styling comes from the modifiers
             Button {
                 // Same easing as the rest of the sheet
@@ -514,7 +532,7 @@ extension PageAIView {
                     }
                 }.padding(.top, u(18))
             }
-            Rectangle().fill(Palette.rgb(0xD6E2DC)).frame(height: u(1)).padding(.top, u(18))
+            Rectangle().fill(Palette.rgb(0xD9E3EF)).frame(height: u(1)).padding(.top, u(18))
             HStack(spacing: u(10)) {
                 // plain button, styling comes from the modifiers
                 Button {
@@ -549,8 +567,101 @@ extension PageAIView {
             Text("AI can make mistakes. Check important details on the page.").font(.ui(u(12))).foregroundStyle(
                 Color(uiColor: .tertiaryLabel) 
             ).frame(height: u(16)).padding(.top, u(14))
+            // 4287:40960 — Continue in chat
+            Button(action: continueInChat) {
+                Text("Continue in chat  →")
+                    .font(.ui(u(15), weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, u(18))
+                    .frame(height: u(42))
+                    .background(Palette.rgb(0x121417), in: RoundedRectangle(cornerRadius: u(24), style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, u(22))
+            .accessibilityIdentifier("pageAI.continueInChat")
         }
     }
+
+    private var displayedQuestion: String? {
+        guard let q = askedQuestion?.trimmingCharacters(in: .whitespacesAndNewlines), !q.isEmpty else { return nil }
+        if q == "Summary" || q.contains("Summarize") { return String(localized: "Summarize this page") }
+        if q.hasPrefix("Explain this passage:") {
+            let passage = q.replacingOccurrences(of: "Explain this passage:", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return String(localized: "Explain") + ": “" + passage + "”"
+        }
+        return q
+    }
+
+    private var pageKey: String? { vault.currentTab?.pageURL?.absoluteString }
+
+    private var savedConversation: Conversation? {
+        guard vault.launchScenario == nil, let pageKey, let id = vault.pageConversationIDs[pageKey] else { return nil }
+        return vault.aiThreads.first { $0.id == id }
+    }
+
+    /// Saves the page answer as a chat thread (once per page) and opens it in Chat.
+    private func continueInChat() {
+        guard !vault.incognito else {
+            vault.bannerText = "AI is off in private tabs."
+            return
+        }
+        let thread: Conversation
+        if let existing = savedConversation {
+            thread = existing
+        } else {
+            let question = displayedQuestion ?? vault.pageAssistKind
+            var turns = [ChatMessage(messageBody: question, fromVisitor: true)]
+            let answer = answerPlainText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !answer.isEmpty {
+                turns.append(ChatMessage(messageBody: answer, fromVisitor: false, citationPages: assistReply?.savedSources ?? []))
+            }
+            let title = vault.currentTab?.pageTitle ?? vault.currentTab?.pageURL?.host ?? ""
+            thread = Conversation(
+                threadTitle: title.isEmpty ? question : title, threadTurns: turns,
+                remoteChatID: assistReply == nil ? nil : remoteChatID)
+            vault.aiThreads.insert(thread, at: 0)
+            if let pageKey { vault.pageConversationIDs[pageKey] = thread.id }
+            vault.flushSnapshot()
+        }
+        vault.cancelGeneration()
+        vault.activeThreadKey = thread.id
+        vault.chromePane = 1
+        vault.modalLane = nil
+        dismissSheet()
+    }
+
+    /// 4287:41352 — Continue conversation on the AI panel of a page that already has a saved chat.
+    private func continueConversationRow(_ thread: Conversation) -> some View {
+        Button {
+            vault.cancelGeneration()
+            vault.activeThreadKey = thread.id
+            vault.chromePane = 1
+            vault.modalLane = nil
+            dismissSheet()
+        } label: {
+            HStack(spacing: u(12)) {
+                Image(systemName: "sparkle")
+                    .font(.ui(u(15)))
+                    .foregroundStyle(Palette.brandInk)
+                    .frame(width: u(28), height: u(28))
+                Text("Continue conversation")
+                    .font(.ui(u(16)))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.ui(u(14), weight: .semibold))
+                    .foregroundStyle(Palette.rgb(0x005EFF))
+            }
+            .padding(.horizontal, u(16))
+            .frame(height: u(48))
+            .background(Palette.rgb(0xE3EDFF), in: RoundedRectangle(cornerRadius: u(14), style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.bottom, u(5))
+        .accessibilityIdentifier("pageAI.continueConversation")
+    }
+
     // action icon
     private func actionIcon(_ name: String, highlighted: Bool = false) -> some View {
         Image(systemName: name).font(.ui(u(15))).foregroundStyle(
@@ -588,11 +699,16 @@ extension PageAIView {
                     runPageAIAction(followUp)
                 }
             } label: {
-                Image(assistStage == .generating ? "ai_stop" : "ai_send").resizable().frame(width: u(34), height: u(34))
+                // Figma 4287:32169 Send: 34pt circle #0066FF, white arrow.up 15. Stop (4287:31839): same circle, white stop 13.
+                Image(systemName: assistStage == .generating ? "stop.fill" : "arrow.up")
+                    .font(.system(size: u(assistStage == .generating ? 13 : 15), weight: .regular))
+                    .foregroundStyle(.white)
+                    .frame(width: u(34), height: u(34))
+                    .background(Palette.brandInk, in: Circle())
             }.buttonStyle(.plain).accessibilityLabel(assistStage == .generating ? "Stop" : "Send")
                 .background(Circle().fill(Palette.brandInk.opacity(0.35)).blur(radius: u(10)).frame(width: u(46), height: u(46)))
         }.padding(.leading, u(16)).padding(.trailing, u(6)).frame(height: u(46)) 
-            .background(Palette.canvasView, in: Capsule()).overlay(Capsule().stroke(Palette.rgb(0xD6E2DC), lineWidth: 1))
+            .background(Palette.canvasView, in: Capsule()).overlay(Capsule().stroke(Palette.rgb(0xD9E3EF), lineWidth: 1))
             // Spacing from the design    
             .padding(.horizontal, sheetDetent == Self.shortDetent ? u(18) : 20).padding(.top, u(10)).padding(
                 .bottom, sheetDetent == Self.shortDetent ? u(16) : 24)
@@ -642,6 +758,7 @@ extension PageAIView {
                 return
             }
             vault.pageAssistKind = q.hasPrefix("Explain") ? "Explain" : q.contains("Summarize") ? "Summary" : q
+            askedQuestion = q
             pendingAction = q
             assistStage = .generating
             do {
@@ -726,7 +843,160 @@ struct TranslateSelectionView: View {
         }
     }
 
+    @State private var showAllLanguages = false
+    @AppStorage("translate.alwaysTranslateEnglish") private var alwaysTranslateEnglish = false
+    /// Whole-page translation keeps running after the sheet closes and reports through the page bar.
+    @State private var handedOffToPageBar = false
+    @State private var detectedSourceName: String?
+
+    private var isWholePage: Bool { webLane.pendingTranslationIsWholePage }
+
+    private static let designOrder = ["es", "zh-Hans", "ru", "fr", "de"]
+    private var designLocales: [TranslateLocale] {
+        Self.designOrder.compactMap { id in TranslateLocale.supported.first { $0.id == id } }
+    }
+    private var extraLocales: [TranslateLocale] {
+        TranslateLocale.supported.filter { !Self.designOrder.contains($0.id) }
+    }
+
     var body: some View {
+        Group {
+            if isWholePage {
+                languageSheet
+            } else {
+                selectionSheet
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Palette.canvasView.ignoresSafeArea())
+        .presentationDetents([.height(465), .large])
+        .presentationDragIndicator(.visible)
+        .task {
+            contextID = webLane.translationContextID
+            if webLane.pendingTranslationIsWholePage {
+                snapshot = await webLane.captureTranslatableTextNodes()
+                sourceItems = snapshot?.items ?? []
+                if sourceItems.isEmpty { errorText = String(localized: "No translatable text found on this page.") }
+            } else {
+                sourceText = vault.quotedSpan ?? ""
+                sourceItems = sourceText.isEmpty ? [] : [sourceText]
+            }
+        }
+        .alert("Online translation", isPresented: $showOnlineConfirmation) {
+            Button("Cancel", role: .cancel) { onlinePlan = nil }
+            Button("Translate online") { beginOnlineTranslation() }
+        } message: {
+            Text(String(format: String(localized: "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?"), Int64(onlineCost)))
+        }
+        .onDisappear {
+            guard !handedOffToPageBar else { return }
+            translationTask?.cancel()
+            translationTask = nil
+        }
+        .onChange(of: webLane.translationContextID) { _, _ in
+            translationTask?.cancel()
+            translationTask = nil
+            showOnlineConfirmation = false
+            onlinePlan = nil
+            isTranslating = false
+            errorText = String(localized: "The page changed. Open translation again.")
+        }
+    }
+
+    /// 4287:33889 — "Translate to" language sheet for the whole page.
+    private var languageSheet: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Translate to")
+                    .font(.ui(20, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .padding(.top, 30)
+                VStack(spacing: 0) {
+                    ForEach(designLocales) { locale in languageRow(locale) }
+                    if showAllLanguages {
+                        ForEach(extraLocales) { locale in languageRow(locale) }
+                    }
+                }
+                .padding(.top, 24)
+                HStack {
+                    Text("Always translate English")
+                        .font(.ui(17))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Toggle("Always translate English", isOn: $alwaysTranslateEnglish)
+                        .labelsHidden()
+                        .tint(Palette.brandInk)
+                }
+                .frame(height: 28)
+                .padding(.top, 24)
+                if !showAllLanguages {
+                    Button {
+                        withAnimation(.smooth) { showAllLanguages = true }
+                    } label: {
+                        Text("More languages")
+                            .font(.ui(15, weight: .semibold))
+                            .foregroundStyle(Palette.brandInk)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 36)
+                }
+                if isTranslating {
+                    HStack(spacing: 10) {
+                        ProgressView().tint(Palette.brandInk)
+                        Text(progressText.isEmpty ? String(localized: "Translating…") : progressText)
+                            .font(.ui(14)).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 20)
+                } else if let errorText {
+                    VStack(spacing: 8) {
+                        Text(errorText).font(.ui(14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Button("Try again") { startTranslation(to: targetLocale) }
+                            .font(.ui(15, weight: .semibold)).foregroundStyle(Palette.brandInk)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 20)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+    }
+
+    private func languageRow(_ locale: TranslateLocale) -> some View {
+        let selected = webLane.pageTranslationTarget == locale.id
+        return Button {
+            startTranslation(to: locale)
+        } label: {
+            VStack(spacing: 0) {
+                HStack {
+                    Text(LocalizedStringKey(locale.name))
+                        .font(.ui(17))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.ui(16, weight: .semibold))
+                            .foregroundStyle(Palette.brandInk)
+                    }
+                }
+                .frame(height: 22)
+                Rectangle()
+                    .fill(Color(uiColor: .separator).opacity(0.6))
+                    .frame(height: 0.5)
+                    .padding(.top, 13)
+            }
+            .padding(.bottom, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isTranslating || showOnlineConfirmation)
+        .accessibilityIdentifier("translate.language.\(locale.id)")
+    }
+
+    /// Selection translation keeps its own result view, with the same language list styling.
+    private var selectionSheet: some View {
         VStack(spacing: 0) {
             HStack {
                 Button("Cancel", systemImage: "xmark") { dismiss() }
@@ -752,18 +1022,20 @@ struct TranslateSelectionView: View {
             .padding(.top, 14)
 
             if let translatedText, !isShowingOriginal {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Translated to \(targetLocale.name)")
-                        .font(.ui(14, weight: .medium)).foregroundStyle(.secondary)
-                    Text(translatedText)
-                        .font(.ui(17)).foregroundStyle(.primary).textSelection(.enabled)
-                    Divider()
-                    Text("Original text")
-                        .font(.ui(13, weight: .medium)).foregroundStyle(.secondary)
-                    Text(sourceText).font(.ui(15)).foregroundStyle(.secondary).textSelection(.enabled)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("Translated to \(targetLocale.name)")
+                            .font(.ui(14, weight: .medium)).foregroundStyle(.secondary)
+                        Text(translatedText)
+                            .font(.ui(17)).foregroundStyle(.primary).textSelection(.enabled)
+                        Divider()
+                        Text("Original text")
+                            .font(.ui(13, weight: .medium)).foregroundStyle(.secondary)
+                        Text(sourceText).font(.ui(15)).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
             } else if isShowingOriginal {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Original text").font(.ui(14, weight: .medium)).foregroundStyle(.secondary)
@@ -772,97 +1044,12 @@ struct TranslateSelectionView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             } else {
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Color(uiColor: .secondaryLabel))
-                    TextField("Search languages", text: $query).font(.ui(16)).autocorrectionDisabled()
-                    if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
-                            .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 44)
-                .background(Palette.raisedFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .padding(.horizontal, 20)
-                .padding(.top, 18)
-
-                if filteredLocales.isEmpty {
-                    ContentUnavailableView("No languages found", systemImage: "character.book.closed", description: Text("Try another language name."))
-                        .frame(maxHeight: .infinity)
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 0) {
-                            ForEach(filteredLocales) { locale in
-                                Button {
-                                    startTranslation(to: locale)
-                                } label: {
-                                    HStack(spacing: 12) {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(locale.name).font(.ui(16)).foregroundStyle(.primary)
-                                            Text(locale.nativeName).font(.ui(13)).foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        if targetLocale.id == locale.id {
-                                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.brandInk)
-                                        }
-                                    }
-                                    .padding(.horizontal, 20).frame(height: 56).contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(isTranslating || showOnlineConfirmation)
-                                .accessibilityIdentifier("translate.language.\(locale.id)")
-                                if locale.id != filteredLocales.last?.id { Divider().padding(.leading, 20) }
-                            }
-                        }
-                        .padding(.top, 8)
-                    }
-                }
+                languageSheet
             }
 
-            if isTranslating {
-                HStack(spacing: 10) {
-                    ProgressView().tint(Palette.brandInk)
-                    Text(progressText.isEmpty ? String(localized: "Translating…") : progressText).font(.ui(14)).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity).padding(.bottom, 16)
-            } else if let errorText {
-                VStack(spacing: 8) {
-                    Text(errorText).font(.ui(14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Button("Try again") { startTranslation(to: targetLocale) }
-                        .font(.ui(15, weight: .semibold)).foregroundStyle(Palette.brandInk)
-                }
-                .padding(.horizontal, 24).padding(.bottom, 16)
+            if isTranslating, translatedText != nil || isShowingOriginal {
+                ProgressView().padding(.bottom, 16)
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Palette.canvasView.ignoresSafeArea())
-        .presentationDetents([.height(465), .large])
-        .presentationDragIndicator(.visible)
-        .task {
-            contextID = webLane.translationContextID
-            if webLane.pendingTranslationIsWholePage {
-                snapshot = await webLane.captureTranslatableTextNodes()
-                sourceItems = snapshot?.items ?? []
-                if sourceItems.isEmpty { errorText = String(localized: "No translatable text found on this page.") }
-            } else {
-                sourceText = vault.quotedSpan ?? ""
-                sourceItems = sourceText.isEmpty ? [] : [sourceText]
-            }
-        }
-        .alert("Online translation", isPresented: $showOnlineConfirmation) {
-            Button("Cancel", role: .cancel) { onlinePlan = nil }
-            Button("Translate online") { beginOnlineTranslation() }
-        } message: {
-            Text(String(format: String(localized: "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?"), Int64(onlineCost)))
-        }
-        .onDisappear { translationTask?.cancel(); translationTask = nil }
-        .onChange(of: webLane.translationContextID) { _, _ in
-            translationTask?.cancel()
-            translationTask = nil
-            showOnlineConfirmation = false
-            onlinePlan = nil
-            isTranslating = false
-            errorText = String(localized: "The page changed. Open translation again.")
         }
     }
 
@@ -878,7 +1065,20 @@ struct TranslateSelectionView: View {
         errorText = nil
         onlinePlan = nil
         isTranslating = true
+        if snapshot != nil {
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(String(sourceItems.joined(separator: " ").prefix(20_000)))
+            detectedSourceName = recognizer.dominantLanguage.flatMap {
+                Locale.current.localizedString(forLanguageCode: $0.rawValue)?.capitalized
+            }
+        }
         progressText = String(localized: "Translating…")
+        if snapshot != nil {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                if isTranslating, !showOnlineConfirmation { handOffToPageBar() }
+            }
+        }
         translationTask = Task { @MainActor in
             defer { if !Task.isCancelled { isTranslating = false } }
             let recognizer = NLLanguageRecognizer()
@@ -909,7 +1109,10 @@ struct TranslateSelectionView: View {
                     try await finishTranslation(plan.assemble(cached), target: locale.id, contextID: contextID)
                     return
                 }
-                guard await vault.requireServerSubscription(feature: "page-translation") else { return }
+                guard await vault.requireServerSubscription(feature: "page-translation") else {
+                    if snapshot != nil, handedOffToPageBar { webLane.pageTranslationBar = nil }
+                    return
+                }
                 try Task.checkCancellation()
                 guard webLane.isTranslationContextCurrent(contextID) else { throw PageTranslationError.pageChanged }
                 if let snapshot, !(await webLane.validatePageTranslationSnapshot(snapshot)) { throw PageTranslationError.pageChanged }
@@ -930,6 +1133,13 @@ struct TranslateSelectionView: View {
                 onlinePlan = plan
                 onlineSource = supportedSource
                 onlineCost = total
+                if snapshot != nil, handedOffToPageBar {
+                    // Bring the sheet back so the cost confirmation is visible.
+                    handedOffToPageBar = false
+                    webLane.pageTranslationBar = nil
+                    vault.modalLane = .translate
+                    try? await Task.sleep(for: .milliseconds(450))
+                }
                 showOnlineConfirmation = true
             } catch is CancellationError {} catch {
                 handleTranslationError(error)
@@ -980,6 +1190,7 @@ struct TranslateSelectionView: View {
         let source = onlineSource
         isTranslating = true
         errorText = nil
+        handOffToPageBar()
         translationTask = Task { @MainActor in
             defer { if !Task.isCancelled { isTranslating = false } }
             do {
@@ -1006,12 +1217,21 @@ struct TranslateSelectionView: View {
         }
     }
 
+    /// Closes the sheet but lets the page translation continue, showing the 4287:33716 bar.
+    private func handOffToPageBar() {
+        guard snapshot != nil, !handedOffToPageBar else { return }
+        handedOffToPageBar = true
+        webLane.pageTranslationBar = .translating(source: detectedSourceName, target: targetLocale.id)
+        dismiss()
+    }
+
     @MainActor private func finishTranslation(_ results: [String], target: String, contextID: UUID) async throws {
         try Task.checkCancellation()
         guard webLane.isTranslationContextCurrent(contextID), results.count == sourceItems.count else { throw PageTranslationError.pageChanged }
         if let snapshot {
             guard await webLane.applyPageTranslations(results, target: target, snapshot: snapshot) else { throw PageTranslationError.pageChanged }
-            dismiss()
+            webLane.pageTranslationBar = .translated(target: target)
+            if !handedOffToPageBar { dismiss() }
         } else {
             translatedText = results.first
         }
@@ -1019,6 +1239,16 @@ struct TranslateSelectionView: View {
 
     @MainActor private func handleTranslationError(_ error: Error, online: Bool = false) {
         guard !Task.isCancelled else { return }
+        if snapshot != nil, handedOffToPageBar {
+            if (error as? APIError) == .balance {
+                webLane.pageTranslationBar = nil
+                vault.presentTokenPaywall()
+                return
+            }
+            let message = (error as? APIError)?.errorDescription ?? String(localized: "Check your connection")
+            webLane.pageTranslationBar = .failed(target: targetLocale.id, message: message)
+            return
+        }
         if (error as? APIError) == .balance { vault.presentTokenPaywall(); return }
         if let localError = error as? PageTranslationError {
             errorText = localError == .languageNotInstalled

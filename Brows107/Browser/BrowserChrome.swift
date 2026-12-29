@@ -194,7 +194,7 @@ extension SurfaceSwitch {
 
     // Chip symbol color
     private func chipSymbolColor(chipActive: Bool) -> Color {
-        if isPrivate { return chipActive ? Palette.rgb(0x8C63FF) : Color.white.opacity(0.45) }
+        if isPrivate { return chipActive ? Palette.rgb(0x4A86E8) : Color.white.opacity(0.45) }
         return chipActive ? Palette.brandInk : Palette.mutedLabel.opacity(0.65)
     }
 
@@ -206,7 +206,7 @@ extension SurfaceSwitch {
 
     // chip background
     private func chipBackground(chipActive: Bool) -> Color {
-        if isPrivate { return chipActive ? Palette.rgb(0x0B0713) : .clear }
+        if isPrivate { return chipActive ? Palette.rgb(0x060B16) : .clear }
         return chipActive ? Palette.surfaceChipSelected : .clear
     }
 }
@@ -340,7 +340,7 @@ struct BrowserBottomBar: View {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                         .font(.ui(17, weight: .semibold))
-                        .foregroundStyle(canStepBack ? Color.black : Palette.rgb(0xBFBFBF))
+                        .foregroundStyle(canStepBack ? (isPrivate ? Color.white : Color.black) : Palette.rgb(0xBFBFBF))
                         .frame(width: 45, height: 48)
                         .contentShape(Rectangle())
                 }
@@ -350,14 +350,14 @@ struct BrowserBottomBar: View {
                 Button(action: onForward) {
                     Image(systemName: "chevron.right")
                         .font(.ui(17, weight: .semibold))
-                        .foregroundStyle(canStepForward ? Color.black : Palette.rgb(0xBFBFBF))
+                        .foregroundStyle(canStepForward ? (isPrivate ? Color.white : Color.black) : Palette.rgb(0xBFBFBF))
                         .frame(width: 45, height: 48)
                         .contentShape(Rectangle())
                 }
                 .disabled(!canStepForward)
                 .accessibilityLabel("Forward")
             }
-            .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Capsule())
+            .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Capsule())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
             .frame(width: 90, height: 48)
 
@@ -367,7 +367,7 @@ struct BrowserBottomBar: View {
                 Button(action: onMenu) {
                     Image(systemName: "line.3.horizontal")
                         .font(.ui(16, weight: .medium))
-                        .foregroundStyle(Color.black)
+                        .foregroundStyle(isPrivate ? Color.white : Color.black)
                         .frame(width: 34, height: 48)
                         .contentShape(Rectangle())
                 }
@@ -385,7 +385,7 @@ struct BrowserBottomBar: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)
-            .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Capsule())
+            .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Capsule())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
 
             Spacer().frame(width: 5)
@@ -411,12 +411,12 @@ struct BrowserBottomBar: View {
             Button(action: onTabs) {
                 Image(systemName: "square.on.square")
                     .font(.ui(17, weight: .medium))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(isPrivate ? Color.white : Color.black)
                     .frame(width: 50, height: 50)
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Circle())
+            .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Circle())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
             .accessibilityLabel("Tabs")
             .accessibilityIdentifier("browser.tabs")
@@ -431,7 +431,7 @@ struct BrowserBottomBar: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Circle())
+                .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Circle())
                 .shadow(color: Color.black.opacity(0.12), radius: 8, y: 3)
                 .accessibilityLabel("Ad blocking")
                 .accessibilityIdentifier("browser.adblock")

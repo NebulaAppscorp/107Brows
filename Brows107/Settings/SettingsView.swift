@@ -8,6 +8,7 @@
 import SwiftUI
 import StoreKit
 import WebKit
+import ApphudSDK
 
 
 /// Settings sheet.
@@ -20,12 +21,18 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var interfaceScheme
     @State private var checkoutStore = PurchaseStore()
     @State private var showTokenStore = false
+    @State private var usage = UsageBalanceModel()
     var body: some View {
         @Bindable var vault = vault
         NavigationStack {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
+                        if vault.proEntitlementActive {
+                            settingsSection("Usage") { usageCard }
+                        } else {
+                            proMiniBanner
+                        }
                         settingsSection("Pro") {
                             VStack(spacing: 0) {
                                 Button {
@@ -44,29 +51,14 @@ struct SettingsView: View {
                                 } label: {
                                     HStack(spacing: 10) {
                                         settingsIcon("sparkles")
-                                        if vault.launchScenario == nil, !vault.proEntitlementActive {
-                                            VStack(alignment: .leading, spacing: 2) { 
-                                                Text("Get Pro").font(.ui(17)).foregroundStyle(Palette.brandInk)
-                                                Text("Unlimited answers and photo search").font(.ui(14))
-                                                    .foregroundStyle(Palette.brandInk.opacity(0.58)).lineLimit(1)
-                                                    .minimumScaleFactor(0.8)
-                                            }
-                                        } else if vault.launchScenario == nil, vault.proEntitlementActive {
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text("Pro active").font(.ui(17)).foregroundStyle(.primary)
-                                                Text("Page AI, chat, and photo search unlocked").font(.ui(14))
-                                                    .foregroundStyle(.secondary).lineLimit(2)
-                                            }
-                                        } else {
-                                            Text("Subscription").font(.ui(17)).browsExactLineHeight(22).foregroundStyle(
-                                                .primary)
-                                            Spacer(minLength: 8)
-                                            // FIXME(Aleksandra): hard-coded date, read the real expiry from the entitlement
-                                            Text("Active until Mar 12").font(.ui(17)).browsExactLineHeight(22)
-                                                .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
-                                        }
+                                        // 4287:35618 / 35519: "Subscription" with its status.
+                                        Text("Subscription").font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
+                                        Spacer(minLength: 8)
+                                        Text(subscriptionStatusCaption)
+                                            .font(.ui(17)).browsExactLineHeight(22)
+                                            .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
                                         Spacer(minLength: 0)
-                                        if vault.launchScenario != nil {
+                                        if true {
                                             Image(systemName: "chevron.right").font(.ui(13, weight: .regular))
                                                 .foregroundStyle(Color(uiColor: .tertiaryLabel))
                                         }
@@ -85,11 +77,13 @@ struct SettingsView: View {
                                 }.buttonStyle(.plain)
                             }
                         }
-                        settingsSection("AI tokens") {
-                            Button { showTokenStore = true } label: {
-                                settingsRowContent("Buy tokens", iconName: "sparkles", trailing: true)
+                        if !vault.proEntitlementActive {
+                            settingsSection("AI tokens") {
+                                Button { showTokenStore = true } label: {
+                                    settingsRowContent("Buy tokens", iconName: "sparkles", trailing: true)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
                         settingsSection("General") {
                             VStack(spacing: 0) {
@@ -110,23 +104,7 @@ struct SettingsView: View {
                                 }.buttonStyle(.plain)
                             }
                         }
-                        settingsSection("Appearance") {
-                            Menu {
-                                Button("System") { vault.chromeTheme = "System" }
-                                Button("Light") { vault.chromeTheme = "Light" }
-                                Button("Dark") { vault.chromeTheme = "Dark" }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    settingsIcon("circle.lefthalf.filled")
-                                    Text("Theme").font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
-                                    Spacer()
-                                    Text(LocalizedStringKey(vault.chromeTheme)).font(.ui(17)).browsExactLineHeight(22).foregroundStyle(
-                                        .secondary)
-                                    Image(systemName: "chevron.right").font(.ui(13, weight: .regular)).foregroundStyle(
-                                        Color(uiColor: .tertiaryLabel))
-                                }.padding(.horizontal, 16).frame(height: 54)
-                            }.buttonStyle(.plain)
-                        }
+                        // Appearance is hidden in the design (4287:35675–35677); the app stays light.
                         settingsSection("Data") {
                             NavigationLink {
                                 ClearDataView(webLane: webLane)
@@ -182,11 +160,12 @@ struct SettingsView: View {
             }
             // background fill
             .background(
-                (interfaceScheme == .dark ? Color(uiColor: .systemGroupedBackground) : Palette.rgb(0xF2F5F3)).ignoresSafeArea()    
+                (interfaceScheme == .dark ? Color(uiColor: .systemGroupedBackground) : Palette.rgb(0xF4F7FB)).ignoresSafeArea()    
             )
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showTokenStore) { TokenStoreView() }
+        .fullScreenCover(isPresented: $showTokenStore, onDismiss: { Task { await usage.refresh() } }) { TokenStoreView() }
+            .task { await usage.refresh() }
             .browsLiquidNavBar()
             // native toolbar, so the glass comes for free
             .toolbar {
@@ -209,6 +188,135 @@ struct SettingsView: View {
 
 // MARK: Helpers
 extension SettingsView {
+    private func openProPaywall() {
+        dismissSheet()
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            vault.proPaywallPlacementID = "Settings"
+            withAnimation { vault.paywallUp = true }
+        }
+    }
+
+    /// 4287:35519 — no subscription.
+    private var proMiniBanner: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Get more with Pro")
+                    .font(.ui(20, weight: .semibold))
+                    .browsExactLineHeight(25)
+                    .foregroundStyle(.white)
+                Text("Upgrade to Pro and unlock more")
+                    .font(.ui(12))
+                    .browsExactLineHeight(16)
+                    .foregroundStyle(Palette.rgb(0xDCEBFF))
+            }
+            Spacer(minLength: 0)
+            Button(action: openProPaywall) {
+                Text("See Pro")
+                    .font(.ui(17, weight: .semibold))
+                    .foregroundStyle(Palette.brandInk)
+                    .padding(.horizontal, 17)
+                    .frame(height: 40)
+                    .background(Color.white, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.seePro")
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 93)
+        .background(
+            LinearGradient(colors: [Palette.rgb(0x0066FF), Palette.rgb(0x2894FF)], startPoint: .leading, endPoint: .trailing),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .shadow(color: .black.opacity(0.08), radius: 8, y: 4)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: openProPaywall)
+    }
+
+    /// 4287:35618 — Pro · usage: "3,250 of 4,000 tokens left", Pro chip, progress bar, Buy tokens.
+    /// The server reports only what is left, so "of Y" is the largest balance seen for this user.
+    private var usageCard: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(usage.balance.map { $0.formatted() } ?? "—")
+                        .font(.ui(28, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(usageCaption)
+                        .font(.ui(14))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Spacer(minLength: 4)
+                    Text("Pro")
+                        .font(.ui(12, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
+                        .background(Palette.brandInk, in: Capsule())
+                }
+                .frame(minHeight: 33)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.rgb(0xF4F7FB))
+                        Capsule().fill(Palette.brandInk)
+                            .frame(width: proxy.size.width * usageFraction)
+                    }
+                }
+                .frame(height: 8)
+                .accessibilityHidden(true)
+            }
+            Button {
+                showTokenStore = true
+            } label: {
+                Text("Buy tokens")
+                    .font(.ui(17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 54)
+                    .background(Color(red: 0x18 / 255, green: 0x19 / 255, blue: 0x1B / 255), in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(
+            interfaceScheme == .dark ? Color(uiColor: .secondarySystemGroupedBackground) : .white,
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+    }
+
+    private var usageCaption: String {
+        guard let balance = usage.balance else { return String(localized: "tokens left") }
+        if let total = usage.peak, total > 0, total >= balance {
+            return String(format: String(localized: "of %@ tokens left"), total.formatted())
+        }
+        return String(localized: "tokens left")
+    }
+
+    private var usageFraction: CGFloat {
+        guard let balance = usage.balance, let total = usage.peak, total > 0 else { return 0 }
+        return CGFloat(min(max(Double(balance) / Double(total), 0), 1))
+    }
+
+    /// 4287:35650 — "Active until Mar 12" for an active subscription with a known expiry.
+    private var subscriptionStatusCaption: String {
+        guard vault.proEntitlementActive else { return String(localized: "Not active") }
+        guard let until = Self.activeSubscriptionExpiry() else { return String(localized: "Active") }
+        return String(format: String(localized: "Active until %@"), until.formatted(.dateTime.month(.abbreviated).day()))
+    }
+
+    @MainActor
+    private static func activeSubscriptionExpiry() -> Date? {
+        guard !ApphudBootstrap.isRunningAlternateBundle else { return nil }
+        let candidates = (Apphud.subscriptions() ?? []) + [Apphud.subscription()].compactMap { $0 }
+        return candidates.filter { $0.isActive() && $0.expiresDate > Date() }.map(\.expiresDate).max()
+    }
+
+}
+
+extension SettingsView {
     // Opens the App Store review page, or the app page if the link is missing.
     private func jumpToStoreReview() {
         // handle link url if it is there
@@ -220,7 +328,7 @@ extension SettingsView {
     }
 
     private var settingsDivider: some View {
-        Rectangle().fill(Palette.rgb(0xD6E2DC)).frame(height: 1).padding(.leading, 56)
+        Rectangle().fill(Palette.rgb(0xD9E3EF)).frame(height: 1).padding(.leading, 56)
     }
 
     private func settingsIcon(_ iconName: String) -> some View {
@@ -395,5 +503,78 @@ struct AIAssistantSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+    }
+}
+
+
+/// Reads the shared token balance from `v1/billing/balance` with the owner key the app uses to open sessions.
+@MainActor
+@Observable
+final class UsageBalanceModel {
+    struct Payload: Decodable, Sendable {
+        let balance: Int?
+        let totalSpendable: Int?
+        enum CodingKeys: String, CodingKey {
+            case balance
+            case totalSpendable = "total_spendable"
+        }
+        var spendable: Int? { totalSpendable ?? balance }
+    }
+
+    /// Last successfully read balance; nil while loading or after a failed read.
+    private(set) var balance: Int?
+    /// Largest balance seen for this user, used as the "of Y" total.
+    private(set) var peak: Int?
+
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: config)
+    }()
+
+    func refresh() async {
+        do {
+            let userID = try await ApphudBootstrap.currentUserID()
+            let stored = try? APIKeyVault.readFromKeychain()
+            let base = stored?.baseEndpoint ?? AppMetadata.nebulaBaseURL
+            let ownerToken = stored?.bearerToken ?? AppMetadata.nebulaBearerToken
+            let appID = stored?.resolvedAppID() ?? AppMetadata.shippingApplicationID
+            guard var parts = URLComponents(url: base, resolvingAgainstBaseURL: false), let host = parts.host else {
+                throw APIError.misconfigured
+            }
+            // v1 lives at the host root, without the /dola-new prefix used by v3.
+            parts.path = "/v1/billing/balance"
+            parts.queryItems = [
+                URLQueryItem(name: "user_id", value: userID),
+                URLQueryItem(name: "app_id", value: appID),
+            ]
+            guard parts.scheme == "https", !host.isEmpty, let url = parts.url else { throw APIError.misconfigured }
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            request.setValue("Bearer " + ownerToken, forHTTPHeaderField: "Authorization")
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+            let (data, response) = try await Self.session.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                throw APIError.invalidResponse
+            }
+            guard let value = try JSONDecoder().decode(Payload.self, from: data).spendable else {
+                throw APIError.invalidResponse
+            }
+            balance = value
+            peak = Self.recordPeak(value, userID: userID)
+            AppDiagnosticsLog.event("settings usage balance=\(value)")
+        } catch {
+            balance = nil
+            peak = nil
+            AppDiagnosticsLog.failure("settings usage balance failed: \(error.localizedDescription)")
+        }
+    }
+
+    private static func recordPeak(_ value: Int, userID: String) -> Int {
+        let key = "brows107.usagePeak." + userID
+        let peak = max(UserDefaults.standard.integer(forKey: key), value)
+        UserDefaults.standard.set(peak, forKey: key)
+        return peak
     }
 }

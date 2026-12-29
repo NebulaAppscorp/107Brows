@@ -53,7 +53,7 @@ struct TabsView: View {
     private let placeholderGradients: [[Color]] = [
         [Palette.rgb(0xE0EDE5), Palette.rgb(0xA8CCBA)],
         [Palette.rgb(0xDEE5F7), Palette.rgb(0xB2C2EB)],
-        [Palette.rgb(0xFAEBDD), Palette.rgb(0xF0C99E)],
+        [Palette.rgb(0xFAEBDB), Palette.rgb(0xF0C99E)],
         [Palette.rgb(0xF0F0F2), Palette.rgb(0xCCD1D9)],
         [Palette.rgb(0xF7E0EB), Palette.rgb(0xE8B5C9)],
         [Palette.rgb(0xDBF0F2), Palette.rgb(0xA1D4D9)],
@@ -72,11 +72,16 @@ struct TabsView: View {
             let bottomBarLift = max(24, geo.safeAreaInsets.bottom - 6)
             let shelfClearance = bottomBarLift + TabsScreenLayout.bottomBarHeight + 12
             ZStack {
-                ArtworkBackdrop(
-                    assetName: AssetCatalog.topGlow,
-                    useArtwork: vault.prefersLightBackdropArt(systemScheme: interfaceScheme)
-                ) {
-                    Palette.canvasView.ignoresSafeArea()
+                if vault.incognito {
+                    // Figma 4287:38728: private tabs sit on the navy backdrop with blue blobs.
+                    PrivateHomeBackdrop()
+                } else {
+                    ArtworkBackdrop(
+                        assetName: AssetCatalog.topGlow,
+                        useArtwork: vault.prefersLightBackdropArt(systemScheme: interfaceScheme)
+                    ) {
+                        Palette.canvasView.ignoresSafeArea()
+                    }
                 }
                 if vault.visibleTabs.isEmpty {
                     EmptyState(

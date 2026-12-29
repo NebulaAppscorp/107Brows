@@ -20,7 +20,7 @@ struct EditBookmarkView: View {
     @State private var shelfDraft = ""
     @State private var showFolderPicker = false
     @State private var showDeleteConfirm = false
-    private let separator = Palette.rgb(0xD6E2DC)
+    private let separator = Palette.rgb(0xD9E3EF)
     private var cardFill: Color {
         interfaceScheme == .dark ? Color(uiColor: .secondarySystemGroupedBackground) : .white
     }

@@ -53,6 +53,13 @@ struct BrowserRootView: View {
                 .toolbar { browserNavBar }
             }
             .overlay(alignment: .bottom) {
+                if vault.chromePane == 0, hasPage, !webLane.readerActive, vault.modalLane != .menu {
+                    PageAssistBars(speech: webLane.selectedTextSpeech, webLane: webLane)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 114)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(3)
+                }
                 if showBrowserBottom, vault.modalLane != .menu, webLane.showFind, hasPage {
                     findControl
                     .padding(.bottom, keyboardVisible ? 8 : 88)
@@ -795,5 +802,304 @@ extension BrowserRootView {
             }
             webLane.liveWebView?.reload()
         }
+    }
+}
+
+// MARK: - Listen player and translate bars over the page
+
+/// 4287:33228 playing, 33319 paused, 33410 speed, 33508 error.
+struct ListenPlayerBar: View {
+    @ObservedObject var speech: NativeSpeechPlayer
+    @State private var speedMenuOpen = false
+
+    private let ink = Color(red: 0x18 / 255, green: 0x19 / 255, blue: 0x1B / 255)
+
+    var body: some View {
+        Group {
+            if speech.listenState == .failed {
+                errorCard
+            } else {
+                player
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if speedMenuOpen, speech.listenState != .failed {
+                speedMenu
+                    .offset(x: -16, y: -232)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .bottomTrailing)))
+            }
+        }
+        .animation(.smooth(duration: 0.2), value: speedMenuOpen)
+    }
+
+    private var player: some View {
+        let paused = speech.listenState != .playing
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.12), radius: 10, y: 6)
+            Button {
+                if paused { speech.resumeListening() } else { speech.pauseListening() }
+            } label: {
+                Image(systemName: paused ? "play.fill" : "pause.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Palette.brandInk, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(paused ? "Play" : "Pause")
+            .offset(x: 8, y: 8)
+
+            Text(LocalizedStringKey(speech.listenTitle.isEmpty ? "Selected text" : speech.listenTitle))
+                .font(.ui(15, weight: .semibold))
+                .foregroundStyle(.black)
+                .lineLimit(1)
+                .offset(x: 64, y: 11)
+            Text(speech.timeLabel)
+                .font(.ui(12))
+                .foregroundStyle(Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.6))
+                .offset(x: 64, y: 31)
+
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button {
+                    speedMenuOpen.toggle()
+                } label: {
+                    Text(Self.speedLabel(speech.speed))
+                        .font(.ui(13, weight: .semibold))
+                        .foregroundStyle(Palette.brandInk)
+                        .frame(width: 50, height: 34)
+                        .background(Palette.brandInk.opacity(0.10), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Playback speed")
+                Button {
+                    speedMenuOpen = false
+                    speech.closeListening()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.6))
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Listen")
+            }
+            .padding(.trailing, 14)
+            .offset(y: 13)
+
+            GeometryReader { geo in
+                let width = max(0, geo.size.width - 64 - 118)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.3))
+                    Capsule().fill(Palette.brandInk).frame(width: width * speech.progress)
+                }
+                .frame(width: width, height: 3)
+                .offset(x: 64, y: 50)
+            }
+        }
+        .frame(height: 60)
+    }
+
+    private var speedMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(NativeSpeechPlayer.speeds, id: \.self) { value in
+                let selected = value == speech.speed
+                Button {
+                    speech.setSpeed(value)
+                    speedMenuOpen = false
+                } label: {
+                    Text(Self.speedLabel(value))
+                        .font(.ui(15, weight: selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? Palette.brandInk : Color.black)
+                        .padding(.leading, 16)
+                        .frame(width: 134, height: 40, alignment: .leading)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.brandInk.opacity(0.10))
+                            }
+                        }
+                        .frame(width: 150, height: 44)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 0)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.12), radius: 10, y: 6)
+        )
+    }
+
+    private var errorCard: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Couldn’t play audio")
+                    .font(.ui(15, weight: .semibold))
+                    .foregroundStyle(.black)
+                Text(speech.listenFromSelection ? "Select some text and try again" : "This page has no text to read")
+                    .font(.ui(12))
+                    .foregroundStyle(Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.6))
+            }
+            Spacer(minLength: 4)
+            Button {
+                speech.retryListening()
+            } label: {
+                Text("Try again")
+                    .font(.ui(13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 96, height: 36)
+                    .background(ink, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            Button {
+                speech.closeListening()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.6))
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close Listen")
+        }
+        .padding(.leading, 20)
+        .padding(.trailing, 8)
+        .frame(height: 68)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.12), radius: 10, y: 6)
+        )
+    }
+
+    static func speedLabel(_ value: Float) -> String {
+        let text = value == value.rounded() ? String(Int(value)) : String(format: "%g", value)
+        return text + "×"
+    }
+}
+
+/// 4287:33716 translating, 33802 translated.
+struct PageTranslationBar: View {
+    let webLane: WebSession
+    @Environment(BrowserStore.self) private var vault
+    @State private var pulse = false
+
+    private let secondary = Color(red: 60 / 255, green: 60 / 255, blue: 67 / 255).opacity(0.6)
+
+    static func languageName(_ id: String) -> String {
+        switch id {
+        case "zh-Hans": return String(localized: "Chinese (Simplified)")
+        case "zh-Hant": return String(localized: "Chinese (Traditional)")
+        case "es-MX": return String(localized: "Spanish (Mexico)")
+        default: return Locale.current.localizedString(forLanguageCode: id)?.capitalized ?? id
+        }
+    }
+
+    var body: some View {
+        if let state = webLane.pageTranslationBar {
+            HStack(spacing: 12) {
+                Image(systemName: "translate")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Palette.brandInk)
+                    .frame(width: 24, height: 24)
+                switch state {
+                case .translating(let source, let target):
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Translating…").font(.ui(15, weight: .semibold)).foregroundStyle(.black)
+                        Text(source.map { "\($0) → \(Self.languageName(target))" } ?? Self.languageName(target))
+                            .font(.ui(12)).foregroundStyle(secondary)
+                    }
+                    Spacer(minLength: 4)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.brandInk.opacity(0.18))
+                        Capsule().fill(Palette.brandInk).frame(width: 56).offset(x: pulse ? 68 : 0)
+                    }
+                    .frame(width: 124, height: 4)
+                    .clipShape(Capsule())
+                    .onAppear {
+                        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
+                    }
+                case .translated(let target):
+                    Button {
+                        vault.modalLane = .translate
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(Self.languageName(target)).font(.ui(15, weight: .semibold)).foregroundStyle(.black)
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.black)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    Spacer(minLength: 4)
+                    Button {
+                        Task {
+                            await webLane.restorePageOriginal()
+                            webLane.pageTranslationBar = nil
+                        }
+                    } label: {
+                        Text("Show original")
+                            .font(.ui(13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 124, height: 36)
+                            .background(Color(red: 0x18 / 255, green: 0x19 / 255, blue: 0x1B / 255), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                case .failed(_, let message):
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Couldn’t translate").font(.ui(15, weight: .semibold)).foregroundStyle(.black)
+                        Text(message).font(.ui(12)).foregroundStyle(secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        webLane.pageTranslationBar = nil
+                        vault.modalLane = .translate
+                    } label: {
+                        Text("Try again")
+                            .font(.ui(13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 96, height: 36)
+                            .background(Color(red: 0x18 / 255, green: 0x19 / 255, blue: 0x1B / 255), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                Button {
+                    webLane.pageTranslationBar = nil
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(secondary)
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close translation bar")
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 8)
+            .frame(height: 64)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color.white)
+                    .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.12), radius: 10, y: 6)
+            )
+        }
+    }
+}
+
+/// Hosts the Listen player and the translate bar; observes the speech player directly.
+struct PageAssistBars: View {
+    @ObservedObject var speech: NativeSpeechPlayer
+    let webLane: WebSession
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if speech.listenVisible {
+                ListenPlayerBar(speech: speech)
+            } else if webLane.pageTranslationBar != nil {
+                PageTranslationBar(webLane: webLane)
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: speech.listenState)
     }
 }

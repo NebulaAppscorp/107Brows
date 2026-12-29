@@ -108,7 +108,7 @@ struct BrowserHomeView: View {
             if vault.incognito {
                 Button("What private mode does") { showPrivateDetails = true }
                     .font(.ui(15, weight: .semibold))
-                    .foregroundStyle(Palette.rgb(0x7C5CFF))
+                    .foregroundStyle(Palette.rgb(0x4A86E8))
                     .padding(.top, 4).padding(.leading, 2)
             }
         }
@@ -160,7 +160,7 @@ struct BrowserHomeView: View {
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(
                                     vault.incognito
-                                        ? Palette.rgb(0x0B0713) : interfaceScheme == .dark ? Palette.raisedFill : .white
+                                        ? Palette.rgb(0x060B16) : interfaceScheme == .dark ? Palette.raisedFill : .white
                                 )
                                 .frame(width: 60, height: 60)
                                 .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
@@ -193,7 +193,7 @@ struct BrowserHomeView: View {
                 privacyRow("Trackers stay blocked", menuGlyph: "eye.slash")
             }
             .padding(.vertical, 6)
-            .background(Palette.rgb(0x151027), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Palette.rgb(0x0D1526), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         } else if vault.visitLedger.isEmpty {
             VStack(spacing: 0) {
                 ZStack {
@@ -262,7 +262,7 @@ extension BrowserHomeView {
         HStack(spacing: 12) {
             Image(systemName: menuGlyph)
                 .font(.ui(15, weight: .regular))
-                .foregroundStyle(Palette.rgb(0x7C5CFF))
+                .foregroundStyle(Palette.rgb(0x4A86E8))
                 .frame(width: 22, height: 22)
             Text(LocalizedStringKey(headingText))
                 .font(.ui(15))

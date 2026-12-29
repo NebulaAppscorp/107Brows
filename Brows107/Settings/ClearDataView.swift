@@ -22,13 +22,13 @@ struct ClearDataView: View {
     @State private var confirm = false
     @State private var busy = false
     @State private var showToast = false
-    private let separator = Palette.rgb(0xD6E2DC)
+    private let separator = Palette.rgb(0xD9E3EF)
     private var hasSelection: Bool { clearHistory || cookies || cache || aiAnswers }
     private var cardFill: Color {
         interfaceScheme == .dark ? Color(uiColor: .secondarySystemGroupedBackground) : .white
     }
     private var screenFill: Color {
-        interfaceScheme == .dark ? Color(uiColor: .systemGroupedBackground) : Palette.rgb(0xF2F5F3)
+        interfaceScheme == .dark ? Color(uiColor: .systemGroupedBackground) : Palette.rgb(0xF4F7FB)
     }
 
     var body: some View {

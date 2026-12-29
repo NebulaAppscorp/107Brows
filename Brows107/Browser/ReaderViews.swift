@@ -127,7 +127,7 @@ struct SampleArticleView: View {
                 .frame(height: 48)
 
                 Rectangle()
-                    .fill(Palette.rgb(0xd6e2dc))
+                    .fill(Palette.rgb(0xD6E2F0))
                     .frame(height: 1)
 
                 VStack(alignment: .leading, spacing: 0) {
@@ -213,7 +213,7 @@ struct SampleArticleView: View {
                         .foregroundStyle(Palette.mutedLabel.opacity(0.55))
                         .padding(.top, 28)
                     readNextRow("Choosing a burr grinder")
-                    Rectangle().fill(Palette.rgb(0xd6e2dc)).frame(height: 1)
+                    Rectangle().fill(Palette.rgb(0xD6E2F0)).frame(height: 1)
                     readNextRow("How water hardness changes taste")
                 }
                 .padding(.horizontal, 20)

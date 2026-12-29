@@ -23,6 +23,13 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     var desktopSiteEnabled = false
     var pendingTranslationIsWholePage = false
     var pageTranslationTarget: String?
+    /// Translate status bar over the page (4287:33716 translating, 33802 translated).
+    var pageTranslationBar: PageTranslationBarState?
+    enum PageTranslationBarState: Equatable {
+        case translating(source: String?, target: String)
+        case translated(target: String)
+        case failed(target: String, message: String)
+    }
     private(set) var translationContextID = UUID()
     @ObservationIgnored private var translatedTargets: [UUID: String] = [:]
     @ObservationIgnored private var pageTranslationCache: [String: [String: String]] = [:]
@@ -43,7 +50,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     @ObservationIgnored private var lastTopColorCapture: CFAbsoluteTime = 0
     @ObservationIgnored private var findRevision = 0
     @ObservationIgnored private var findSavedKeyboardDismissMode: UIScrollView.KeyboardDismissMode?
-    @ObservationIgnored private let selectedTextSpeech = NativeSpeechPlayer()
+    let selectedTextSpeech = NativeSpeechPlayer()
 
     var liveWebView: WKWebView? { focusedTabKey.flatMap { pageSurfaces[$0] } }
 
@@ -210,11 +217,12 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             translatedTargets[id] = nil
         }
         if webView === liveWebView {
+            pageTranslationBar = nil
             translationContextID = UUID()
             pageTranslationCache.removeAll()
             pageTranslationTarget = nil
         }
-        selectedTextSpeech.stop()
+        selectedTextSpeech.closeListening()
         if vaultRef?.launchScenario.flatMap(PageLoadError.sampleFailure) == nil {
             pageError = nil
         }
@@ -475,9 +483,14 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         let hostName = liveWebView
         Task {
             let selection = await selectedText(in: hostName)
-            guard !selection.isEmpty else { return }
-            selectedTextSpeech.stop()
-            selectedTextSpeech.toggle(selection)
+            selectedTextSpeech.closeListening()
+            if !selection.isEmpty {
+                selectedTextSpeech.startListening(selection, fromSelection: true)
+            } else {
+                // Nothing selected: read the page text instead.
+                let page = await harvestReadableText()
+                selectedTextSpeech.startListening(page, fromSelection: false)
+            }
         }
     }
 

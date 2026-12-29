@@ -54,7 +54,8 @@ struct ShellBackdrop: View {
     var body: some View {
         let assetName = vault.incognito ? "top_glow_private" : AssetCatalog.topGlow
         if vault.incognito {
-            TopGlowBackdrop(assetName: assetName)
+            // Figma 4287:38598 / 4287:38728: private backdrop is navy #060B16 with blue blobs.
+            PrivateHomeBackdrop()
         } else if vault.chromePane == 1 {
             Palette.canvasView.ignoresSafeArea()
         } else if vault.prefersLightBackdropArt(systemScheme: interfaceScheme) {

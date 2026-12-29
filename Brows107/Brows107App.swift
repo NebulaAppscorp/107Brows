@@ -74,7 +74,7 @@ struct AppRootView: View {
             || (vault.launchScenario == nil && !onboardingComplete && !welcomeComplete)
     }
     private var effectiveColorScheme: ColorScheme? {
-        vault.paywallUp || welcomeGate ? .light : vault.preferredScheme
+        vault.paywallUp || welcomeGate ? .light : (vault.preferredScheme ?? .light)
     }
     private var appLocale: Locale {
         Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
