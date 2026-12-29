@@ -86,7 +86,10 @@ struct AppRootView: View {
         ZStack {
             Group {
                 if welcomeGate {
-                    OnboardingView { withAnimation(.smooth(duration: 0.38)) { vault.paywallUp = true } }
+                    OnboardingView {
+                        vault.proPaywallPlacementID = "OnBoard"
+                        withAnimation(.smooth(duration: 0.38)) { vault.paywallUp = true }
+                    }
                 } else {
                     BrowserRootView()
                 } 
@@ -94,7 +97,7 @@ struct AppRootView: View {
             .allowsHitTesting(!vault.paywallUp)
             .accessibilityHidden(vault.paywallUp)
             if vault.paywallUp {
-                PaywallView {
+                PaywallView(placementID: vault.proPaywallPlacementID) {
                     withAnimation(.smooth(duration: 0.38)) {
                         if welcomeGate {
                             vault.openBrowserHome()
@@ -106,6 +109,7 @@ struct AppRootView: View {
                     }
                 }
                 // enter/leave animation
+                .id(vault.proPaywallPlacementID)
                 .transition(.move(edge: .trailing))
                 .zIndex(10)
             }
@@ -223,11 +227,23 @@ struct AppRootView: View {
             await Task.yield()
             await vault.restorePersistedStateIfNeeded()
             if vault.launchScenario == "paywall" { vault.paywallUp = true }
+            #if DEBUG
+            if let review = vault.launchScenario, review.hasPrefix("paywall-live-") {
+                vault.proPaywallPlacementID = review == "paywall-live-main" ? AppMetadata.apphudPaywallPlacementID : "test"
+                vault.paywallUp = true
+            }
+            #endif
         }
         // kicked off here so it cancels with the view
         .task(priority: .utility) {
             await Task.yield()
             _ = LinkPulse.singleton
+            #if DEBUG
+            // Visual menu QA does not need an API session or unsigned Keychain access.
+            if ["menu", "menu-dark"].contains(vault.launchScenario ?? "") { return }
+            // The unsigned, isolated Tokens QA checks live StoreKit/Apphud without opening an AI session.
+            if vault.launchScenario == "tokens-402" || vault.launchScenario?.hasPrefix("paywall-live-") == true { ApphudBootstrap.launchApphud(); return }
+            #endif
             do {
                 let apphudUserID = try await ApphudBootstrap.currentUserID()
                 let setupError = await Task.detached(priority: .utility) { () -> String? in

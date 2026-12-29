@@ -28,14 +28,75 @@ import StoreKit
         self.placementID = placementID
     }
 
-    var chosenProduct: Product? { storeProduct(forPlanID: pickedPlanID) }
+    var chosenProduct: Product? { displayedProducts.first { $0.id == pickedPlanID } }
+    var isTokenPlacement: Bool { placementID.caseInsensitiveCompare(AppMetadata.apphudTokenPaywallPlacementID) == .orderedSame }
+
+    enum Form: Equatable { case subscriptions, mixedLifetime, lifetimeOnly, tokens }
+    var form: Form {
+        if isTokenPlacement { return .tokens }
+        let hasLifetime = displayedProducts.contains { $0.type == .nonConsumable }
+        let hasSubscription = displayedProducts.contains { $0.type == .autoRenewable || $0.type == .nonRenewable }
+        return hasLifetime ? (hasSubscription ? .mixedLifetime : .lifetimeOnly) : .subscriptions
+    }
+
+    // Price comparisons use the actual non-trial StoreKit price in the same currency.
+    var bestValueSKU: String? {
+        let comparable: [(Product, Decimal)]
+        if isTokenPlacement {
+            comparable = displayedProducts.compactMap { product in
+                guard let quantity = tokenQuantity(for: product), quantity > 0 else { return nil }
+                return (product, product.price / Decimal(quantity))
+            }
+        } else {
+            comparable = displayedProducts.compactMap { product in
+                guard let period = product.subscription?.subscriptionPeriod, period.value > 0 else { return nil }
+                let days: Decimal
+                switch period.unit {
+                case .day: days = 1
+                case .week: days = 7
+                case .month: days = 365 / 12
+                case .year: days = 365
+                @unknown default: return nil
+                }
+                return (product, product.price / (days * Decimal(period.value)))
+            }
+        }
+        guard comparable.count > 1, Set(comparable.map { $0.0.priceFormatStyle.currencyCode }).count == 1,
+              let cheapest = comparable.min(by: { $0.1 < $1.1 }),
+              comparable.contains(where: { $0.1 > cheapest.1 }) else { return nil }
+        return cheapest.0.id
+    }
+
+    func tokenQuantity(for product: Product) -> Int? {
+        let components = product.id.lowercased().split(separator: "_")
+        guard let index = components.firstIndex(where: { $0 == "tokens" || $0 == "token" }), components.indices.contains(index + 1), let value = Int(components[index + 1]), value > 0 else { return nil }
+        return value
+    }
+
+    func tokenTitle(for product: Product) -> String {
+        guard let quantity = tokenQuantity(for: product) else { return product.displayName }
+        return String(format: String(localized: "%@ tokens"), quantity.formatted())
+    }
+
+    func selectAvailableDefault() {
+        guard chosenProduct == nil else { return }
+        if isTokenPlacement {
+            pickedPlanID = bestValueSKU ?? displayedProducts.last?.id ?? ""
+        } else {
+            // Figma defaults: Weekly for week/year; Monthly for month/lifetime. Other combinations use actual available plans.
+            let preferred = (pickedPlanID == "weekly" ? storeProduct(forPlanID: "weekly") : nil)
+                ?? storeProduct(forPlanID: "monthly") ?? storeProduct(forPlanID: "yearly")
+                ?? displayedProducts.first
+            pickedPlanID = preferred?.id ?? ""
+        }
+    }
 
 
     // keeps product
     func storeProduct(forPlanID planID: String) -> Product? {
         let normalizedPlan = planID.lowercased()
-        if let exactSKU = storeKitOffers.first(where: { $0.id == planID }) { return exactSKU }
-        if let periodMatch = storeKitOffers.first(where: { product in
+        if let exactSKU = displayedProducts.first(where: { $0.id == planID }) { return exactSKU }
+        if let periodMatch = displayedProducts.first(where: { product in
             guard let period = product.subscription?.subscriptionPeriod else { return false }
             // map the state to what we show
             switch normalizedPlan {
@@ -48,50 +109,45 @@ import StoreKit
             return periodMatch
         }
         if normalizedPlan == "lifetime" {
-            return storeKitOffers.first { $0.type == .nonConsumable }
+            return displayedProducts.first { $0.type == .nonConsumable }
         }
         if normalizedPlan == "tokens" {
-            return storeKitOffers.first { $0.type == .consumable }
+            return displayedProducts.first { $0.type == .consumable }
         }
-        return storeKitOffers.first { $0.id.lowercased().contains(normalizedPlan) }
+        return displayedProducts.first { $0.id.lowercased().contains(normalizedPlan) }
     }
 
     var displayedProducts: [Product] {
-        let tokenPlacement = placementID.caseInsensitiveCompare("Tokens") == .orderedSame
-        return storeKitOffers.filter { product in
-            if tokenPlacement { return product.type == .consumable }
-            return product.type != .consumable
+        let filtered = storeKitOffers.filter { product in
+            if isTokenPlacement { return product.type == .consumable }
+            return product.type == .autoRenewable || product.type == .nonConsumable || product.type == .nonRenewable
         }
-            .sorted { planSortOrder($0) < planSortOrder($1) }
+        var seen = Set<String>()
+        return filtered.filter { seen.insert($0.id).inserted }.sorted { lhs, rhs in
+            if isTokenPlacement { return (tokenQuantity(for: lhs) ?? Int.max, lhs.id) < (tokenQuantity(for: rhs) ?? Int.max, rhs.id) }
+            return (planSortOrder(lhs), lhs.id) < (planSortOrder(rhs), rhs.id)
+        }
     }
 
     func planTitle(for product: Product) -> String {
-        if product.type == .consumable { return product.displayName }
+        if product.type == .consumable { return tokenTitle(for: product) }
         if product.type == .nonConsumable { return String(localized: "Lifetime") }
         guard let period = product.subscription?.subscriptionPeriod else { return product.displayName }
-        if period.unit == .month { return String(localized: "Monthly") }
-        if period.unit == .year { return String(localized: "Yearly") }
-        if period.unit == .week || (period.unit == .day && period.value == 7) { return String(localized: "Weekly") }
+        if period.unit == .month && period.value == 1 || (period.unit == .day && period.value == 30) { return String(localized: "Monthly") }
+        if period.unit == .year && period.value == 1 { return String(localized: "Yearly") }
+        if period.unit == .week && period.value == 1 || (period.unit == .day && period.value == 7) { return String(localized: "Weekly") }
         return product.displayName
     }
 
-    func selectionID(for product: Product) -> String {
-        if product.type == .consumable { return product.id }
-        if product.type == .nonConsumable { return "lifetime" }
-        guard let period = product.subscription?.subscriptionPeriod else { return product.id }
-        if period.unit == .month { return "monthly" }
-        if period.unit == .year { return "yearly" }
-        if period.unit == .week || (period.unit == .day && period.value == 7) { return "weekly" }
-        return product.id
-    }
+    func selectionID(for product: Product) -> String { product.id }
 
     private func planSortOrder(_ product: Product) -> Int {
         if product.type == .consumable { return 4 }
         if product.type == .nonConsumable { return 3 }
         guard let period = product.subscription?.subscriptionPeriod else { return 5 }
-        if period.unit == .month { return 0 }
-        if period.unit == .year { return 1 }
-        if period.unit == .week { return 2 }
+        if period.unit == .year { return 0 }
+        if period.unit == .month || (period.unit == .day && period.value == 30) { return 1 }
+        if period.unit == .week || (period.unit == .day && period.value == 7) { return 2 }
         return 5
     }
 
@@ -117,35 +173,62 @@ import StoreKit
             )
             await loadFromApphud()
         }
-        if storeKitOffers.isEmpty, ApphudBootstrap.isRunningAlternateBundle || storeKitFallbackEligible {
+        if displayedProducts.isEmpty, ApphudBootstrap.isRunningAlternateBundle || storeKitFallbackEligible {
             // suspends here 
             await loadFromStoreKitConfiguration()
         }
-        if storeKitOffers.isEmpty {
-            checkoutNotice = "Plans are not available right now. Check StoreKit Configuration or Apphud placement."
-            PaywallLog.emit(.warning, "fetch finished with zero offers")
+        if displayedProducts.isEmpty {
+            checkoutNotice = "Plans are not available right now. Please try again later."
+            PaywallLog.emit(.warning, "fetch finished with zero eligible offers placement=\(placementKey)")
+        } else {
+            selectAvailableDefault()
         }
     }
 
 
     private var storeKitFallbackEligible: Bool {
-        #if DEBUG
-            true
-        #else
-            ApphudBootstrap.isRunningAlternateBundle
-        #endif
+        ApphudBootstrap.isRunningAlternateBundle
     } 
 }
 
 // MARK: - PurchaseStore helpers
 extension PurchaseStore {
+    #if DEBUG
+    /// Read-only QA of the currently assigned Apphud placements, and the actual StoreKit catalogue.
+    static func auditLiveCatalog() async {
+        let placements = await Apphud.placements()
+        let names = placements.map(\.identifier).joined(separator: ", ")
+        PaywallLog.emit(.info, "QA all available placements=[\(names)]")
+        var ids = Set(AppMetadata.subscriptionProductIDs)
+        for placement in placements {
+            let paywall = placement.paywall
+            let products = paywall?.products.map(\.productId) ?? []
+            PaywallLog.placementResolved(placementID: placement.identifier, paywallID: paywall?.identifier, productIDs: products)
+            ids.formUnion(products)
+        }
+        do {
+            let products = try await Product.products(for: Array(ids).sorted())
+            PaywallLog.storeKitLoaded(source: "QA-all-placement-products", offers: products.map { (id: $0.id, price: $0.displayPrice) })
+            for product in products {
+                let period: String
+                if let p = product.subscription?.subscriptionPeriod { period = "\(p.value) \(p.unit)" } else { period = "—" }
+                PaywallLog.emit(.info, "QA product=\(product.id) type=\(product.type) period=\(period) price=\(product.displayPrice)")
+            }
+            let missing = ids.subtracting(products.map(\.id)).sorted()
+            PaywallLog.emit(.info, "QA StoreKit missing SKU identifiers=[\(missing.joined(separator: ", "))]")
+        } catch { PaywallLog.emit(.warning, "QA catalogue lookup failed: \(error.localizedDescription)") }
+    }
+    #endif
+
     // loads from apphud
     private func loadFromApphud() async {
         let placementKey = placementID
         let placementBatch = await Apphud.placements()
-        let resolvedPlacement = placementBatch.first(where: {
+        let requested = placementBatch.first(where: {
             $0.identifier.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(placementKey) == .orderedSame
         })
+        let mayFallback = ["OnBoard", "Settings"].contains(placementKey)
+        let resolvedPlacement = requested ?? (mayFallback ? placementBatch.first { $0.identifier.caseInsensitiveCompare(AppMetadata.apphudPaywallPlacementID) == .orderedSame } : nil)
         guard let resolvedPlacement else {
             PaywallLog.placementUnavailable(requested: placementKey, available: placementBatch.map(\.identifier))
             return
@@ -184,6 +267,7 @@ extension PurchaseStore {
         if !missingSKUList.isEmpty {
             do {
                 fallbackBatch = try await Product.products(for: missingSKUList)
+                PaywallLog.storeKitLoaded(source: "direct-lookup-\(placementKey)", offers: fallbackBatch.map { (id: $0.id, price: $0.displayPrice) })
             } catch {
                 PaywallLog.emit(.warning, "storekit fallback fetch failed: \(error.localizedDescription)")
             }
@@ -208,24 +292,12 @@ extension PurchaseStore {
             }
             PaywallLog.emit(.info, "placement=\(placementKey) product=\(product.id) type=\(product.type) period=\(period) price=\(product.displayPrice)")
         }
-        if storeProduct(forPlanID: pickedPlanID) == nil {
-            if placementID.caseInsensitiveCompare("Tokens") == .orderedSame, let token = displayedProducts.first {
-                pickedPlanID = token.id
-            } else if storeProduct(forPlanID: "monthly") != nil {
-                pickedPlanID = "monthly"
-            } else if storeProduct(forPlanID: "yearly") != nil {
-                pickedPlanID = "yearly"
-            } else if storeProduct(forPlanID: "lifetime") != nil {
-                pickedPlanID = "lifetime"
-            } else if storeProduct(forPlanID: "weekly") != nil {
-                pickedPlanID = "weekly"
-            }
-        }
+
     }
 
     // loads from store kit configuration
     private func loadFromStoreKitConfiguration() async {
-        let productSKUList = placementID.caseInsensitiveCompare("Tokens") == .orderedSame
+        let productSKUList = isTokenPlacement
             ? AppMetadata.tokenProductIDs : AppMetadata.subscriptionProductIDs
         guard !productSKUList.isEmpty else { return }
         do {

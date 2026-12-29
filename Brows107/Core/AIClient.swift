@@ -23,6 +23,8 @@ protocol AIService: Sendable {
     ) async throws -> AIReply
     // Cleans the page text before it goes into a prompt.
     func preparePlainText(_ draftText: String) async throws -> String
+    func quotePageTranslation(characters: Int, source: String?, target: String) async throws -> Int
+    func translatePageText(_ text: String, source: String?, target: String) async throws -> String
     func createRealtimeSession(remoteChatID: String, voice: String?) async throws -> DolaRealtimeSession
     func completeRealtimeSession(
         remoteChatID: String, sessionID: String, durationSeconds: Int, turns: [DolaRealtimeTurn]
@@ -30,6 +32,8 @@ protocol AIService: Sendable {
 }
 
 extension AIService {
+    func quotePageTranslation(characters: Int, source: String?, target: String) async throws -> Int { throw APIError.unavailable }
+    func translatePageText(_ text: String, source: String?, target: String) async throws -> String { throw APIError.unavailable }
     func createRealtimeSession(remoteChatID: String, voice: String? = nil) async throws -> DolaRealtimeSession {
         throw APIError.unavailable
     }
@@ -191,6 +195,39 @@ actor AIClient: AIService {
         self.bundleApplicationID = bundleApplicationID
     }
 
+    func quotePageTranslation(characters: Int, source: String?, target: String) async throws -> Int {
+        guard characters > 0, characters <= 5_000_000, PageTranslationPlan.onlineLocales.contains(target),
+              source.map(PageTranslationPlan.onlineLocales.contains) ?? true else { throw APIError.invalidResponse }
+        let vaultLink = try await currentApphudVault()
+        let token = try await clientAccessToken(for: vaultLink)
+        var request = try buildV3Request(path: ["billing", "quote"], vaultLink: vaultLink, accessToken: token)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(PageTranslationQuoteRequest(textChars: characters, sourceLocale: source, targetLocale: target))
+        let result: PageTranslationQuoteResponse = try await performV3Decoded(request, vaultLink: vaultLink, flow: "page-translation-quote")
+        if result.quoteKind == "not_billed" || result.billingMode == "disabled" { return 0 }
+        guard result.quoteKind == "exact", let amount = result.amount, amount >= 0 else { throw APIError.invalidResponse }
+        return amount
+    }
+
+    func translatePageText(_ text: String, source: String?, target: String) async throws -> String {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              PageTranslationPlan.onlineLocales.contains(target),
+              source.map(PageTranslationPlan.onlineLocales.contains) ?? true else { throw APIError.invalidResponse }
+        let vaultLink = try await currentApphudVault()
+        let token = try await clientAccessToken(for: vaultLink)
+        var request = try buildV3Request(path: ["translate"], vaultLink: vaultLink, accessToken: token)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(PageTranslationRequest(text: text, sourceLocale: source, targetLocale: target))
+        // Unlike a status poll, this is a billable POST. Never replay it after an uncertain network failure.
+        let result: PageTranslationResponse = try await performDecoded(request, flow: "page-translation")
+        guard result.targetLocale == target, !result.translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw APIError.invalidResponse
+        }
+        return result.translatedText
+    }
+
     func relayChat(
         remoteChatID: String, promptText: String, additionalPrompt: String? = nil, photoJPEG: Data? = nil,
         sourceIDs: [String] = [], webLookupEnabled: Bool, think: Bool, mode: String = "Standard"
@@ -255,6 +292,7 @@ actor AIClient: AIService {
                 poll, vaultLink: vaultLink, flow: "v4-\(flow)-poll", traceID: String(accepted.turnID.suffix(8)))
             if turn.status == "completed" { completedTurn = turn; break }
             if ["failed", "cancelled"].contains(turn.status) {
+                if turn.status == "failed", turn.errorCode?.uppercased() == "INSUFFICIENT_BALANCE" { throw APIError.balance }
                 throw APIError.unavailable
             }
             try await Task.sleep(for: .seconds(2))
@@ -559,6 +597,69 @@ actor AIClient: AIService {
     }
 }
 
+/// The published translate endpoint accepts one string per POST, not an array.
+/// Preserve exact node order, deduplicate identical text, and keep surrounding spaces outside the translation.
+struct PageTranslationPlan: Sendable {
+    static let onlineLocales: Set<String> = ["en", "zh-Hans", "zh-Hant", "ru", "es", "es-MX", "pt"]
+    let originals: [String]
+    let uniqueTexts: [String]
+
+    init(_ originals: [String]) throws {
+        self.originals = originals
+        var seen = Set<String>()
+        let unique = originals.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+        // Bound page work because there is no batch endpoint yet. Reject rather than silently translate only a prefix.
+        guard unique.count <= 250, unique.allSatisfy({ $0.unicodeScalars.count <= 12_000 }),
+              unique.reduce(0, { $0 + $1.unicodeScalars.count }) <= 120_000 else { throw APIError.tooLarge }
+        uniqueTexts = unique
+    }
+
+    func assemble(_ translated: [String: String]) throws -> [String] {
+        try originals.map { original in
+            let key = original.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !key.isEmpty else { return original }
+            guard let value = translated[key], !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw APIError.invalidResponse }
+            let leading = original.prefix(while: { $0.isWhitespace })
+            let trailing = original.reversed().prefix(while: { $0.isWhitespace }).reversed()
+            return String(leading) + value.trimmingCharacters(in: .whitespacesAndNewlines) + String(trailing)
+        }
+    }
+
+    static func supportedSource(_ language: String?) -> String? {
+        guard let language else { return nil }
+        if onlineLocales.contains(language) { return language }
+        // Do not guess unsupported languages. A missing source lets the backend detect it.
+        if language == "zh" { return nil }
+        return nil
+    }
+}
+
+private struct PageTranslationQuoteRequest: Encodable {
+    let operation = "dola_translate"
+    let textChars: Int
+    let sourceLocale: String?
+    let targetLocale: String
+    enum CodingKeys: String, CodingKey { case operation, textChars = "text_chars", sourceLocale = "source_locale", targetLocale = "target_locale" }
+}
+private struct PageTranslationQuoteResponse: Decodable, Sendable {
+    let quoteKind: String
+    let billingMode: String
+    let amount: Int?
+    enum CodingKeys: String, CodingKey { case quoteKind = "quote_kind", billingMode = "billing_mode", amount }
+}
+private struct PageTranslationRequest: Encodable {
+    let text: String
+    let sourceLocale: String?
+    let targetLocale: String
+    enum CodingKeys: String, CodingKey { case text, sourceLocale = "source_locale", targetLocale = "target_locale" }
+}
+private struct PageTranslationResponse: Decodable, Sendable {
+    let translatedText: String
+    let targetLocale: String
+    enum CodingKeys: String, CodingKey { case translatedText = "translated_text", targetLocale = "target_locale" }
+}
+
 private struct DolaRealtimeSessionPayload: Encodable {
     let voice: String?
     enum CodingKeys: String, CodingKey { case voice }
@@ -666,8 +767,9 @@ private struct DolaTurnStatus: Decodable, Sendable {
     let turnID: String
     let chatID: String
     let status: String
+    let errorCode: String?
     let messages: [DolaTurnMessage]
-    enum CodingKeys: String, CodingKey { case turnID = "turn_id", chatID = "chat_id", status, messages }
+    enum CodingKeys: String, CodingKey { case turnID = "turn_id", chatID = "chat_id", status, errorCode = "error_code", messages }
 }
 
 private struct DolaTurnMessage: Decodable, Sendable {

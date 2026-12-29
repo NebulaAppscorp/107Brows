@@ -23,6 +23,9 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     var desktopSiteEnabled = false
     var pendingTranslationIsWholePage = false
     var pageTranslationTarget: String?
+    private(set) var translationContextID = UUID()
+    @ObservationIgnored private var translatedTargets: [UUID: String] = [:]
+    @ObservationIgnored private var pageTranslationCache: [String: [String: String]] = [:]
     var findText = ""
     var pageText = ""
     var showFind = false
@@ -46,6 +49,11 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 
     // Returns the web view for a tab, creating it on first use.
     func hostedWebView(for tab: BrowserTab) -> WKWebView {
+        if focusedTabKey != tab.id {
+            translationContextID = UUID()
+            pageTranslationCache.removeAll()
+            pageTranslationTarget = translatedTargets[tab.id]
+        }
         focusedTabKey = tab.id
         if let hostName = pageSurfaces[tab.id] {
             isScrolled = hostName.scrollView.contentOffset.y + hostName.scrollView.adjustedContentInset.top > 12
@@ -198,7 +206,14 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         navPending = true
-        pageTranslationTarget = nil
+        if let id = pageSurfaces.first(where: { $0.value === webView })?.key {
+            translatedTargets[id] = nil
+        }
+        if webView === liveWebView {
+            translationContextID = UUID()
+            pageTranslationCache.removeAll()
+            pageTranslationTarget = nil
+        }
         selectedTextSpeech.stop()
         if vaultRef?.launchScenario.flatMap(PageLoadError.sampleFailure) == nil {
             pageError = nil
@@ -484,64 +499,104 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         vaultRef.modalLane = .translate
     }
 
-    func captureTranslatableTextNodes() async -> [String] {
-        guard vaultRef?.incognito != true, let liveWebView else { return [] }
-        let script = """
-        (() => {
-          const ignored = 'SCRIPT,STYLE,NOSCRIPT,TEMPLATE,SVG,CANVAS,INPUT,TEXTAREA,SELECT,OPTION';
-          const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
-          const nodes = [];
-          let node;
-          while ((node = walker.nextNode())) {
-            const parent = node.parentElement;
-            if (!parent || parent.closest(ignored) || parent.isContentEditable) continue;
-            if (getComputedStyle(parent).visibility === 'hidden' || getComputedStyle(parent).display === 'none') continue;
-            const text = node.nodeValue || '';
-            if (text.trim().length < 2) continue;
-            nodes.push(node);
-          }
-          window.__browsTranslationNodes = nodes;
-          window.__browsTranslationOriginals = nodes.map(node => node.nodeValue || '');
-          return window.__browsTranslationOriginals;
-        })()
-        """
-        let result = try? await liveWebView.evaluateJavaScript(script)
-        return result as? [String] ?? []
+    struct PageTextSnapshot {
+        let contextID: UUID
+        let captureID: String
+        let items: [String]
     }
 
-    func applyPageTranslations(_ strings: [String], target: String) async {
-        guard let liveWebView,
-              let data = try? JSONSerialization.data(withJSONObject: strings),
-              let json = String(data: data, encoding: .utf8) else { return }
+    func isTranslationContextCurrent(_ contextID: UUID) -> Bool {
+        translationContextID == contextID && vaultRef?.incognito != true && vaultRef?.activeTabKey == focusedTabKey && liveWebView != nil && !navPending
+    }
+
+    func cachedPageTranslation(source: String?, target: String, contextID: UUID) -> [String: String] {
+        guard isTranslationContextCurrent(contextID) else { return [:] }
+        return pageTranslationCache[(source ?? "auto") + "|" + target] ?? [:]
+    }
+
+    func rememberPageTranslation(_ value: String, text: String, source: String?, target: String, contextID: UUID) {
+        guard isTranslationContextCurrent(contextID) else { return }
+        let key = (source ?? "auto") + "|" + target
+        if pageTranslationCache.count >= 4, pageTranslationCache[key] == nil { pageTranslationCache.removeAll() }
+        pageTranslationCache[key, default: [:]][text] = value
+    }
+
+    func captureTranslatableTextNodes() async -> PageTextSnapshot? {
+        let contextID = translationContextID
+        guard isTranslationContextCurrent(contextID), let webView = liveWebView else { return nil }
+        let captureID = UUID().uuidString
+        // The isolated WebKit world protects the snapshot and mapping from page scripts.
         let script = """
-        (() => {
-          const nodes = window.__browsTranslationNodes || [];
-          const translated = \(json);
-          const count = Math.min(nodes.length, translated.length);
-          for (let i = 0; i < count; i++) if (nodes[i].isConnected) nodes[i].nodeValue = translated[i];
-          return count;
-        })()
+        const ignored = 'SCRIPT,STYLE,NOSCRIPT,TEMPLATE,SVG,CANVAS,FORM,INPUT,TEXTAREA,SELECT,OPTION,[contenteditable],[hidden],[aria-hidden="true"]';
+        const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          const parent = node.parentElement;
+          if (!parent || parent.closest(ignored) || parent.isContentEditable || !parent.getClientRects().length) continue;
+          const style = getComputedStyle(parent);
+          if (style.visibility === 'hidden' || style.display === 'none') continue;
+          const text = node.nodeValue || '';
+          if (text.trim().length < 2) continue;
+          nodes.push(node);
+        }
+        window.__browsTranslationCapture = { id: captureID, nodes, originals: nodes.map(node => node.nodeValue || ''), applied: null };
+        return window.__browsTranslationCapture.originals;
         """
-        _ = try? await liveWebView.evaluateJavaScript(script)
+        let result = try? await webView.callAsyncJavaScript(script, arguments: ["captureID": captureID], in: nil, contentWorld: .defaultClient)
+        guard isTranslationContextCurrent(contextID), webView === liveWebView, let items = result as? [String], !items.isEmpty else { return nil }
+        return PageTextSnapshot(contextID: contextID, captureID: captureID, items: items)
+    }
+
+    func validatePageTranslationSnapshot(_ snapshot: PageTextSnapshot) async -> Bool {
+        guard isTranslationContextCurrent(snapshot.contextID), let webView = liveWebView else { return false }
+        let script = """
+        const snapshot = window.__browsTranslationCapture;
+        return !!snapshot && snapshot.id === captureID && !snapshot.applied && snapshot.nodes.every((node, i) => node.isConnected && node.nodeValue === snapshot.originals[i]);
+        """
+        let result = try? await webView.callAsyncJavaScript(script, arguments: ["captureID": snapshot.captureID], in: nil, contentWorld: .defaultClient)
+        return result as? Bool == true && webView === liveWebView && isTranslationContextCurrent(snapshot.contextID)
+    }
+
+    /// Apply only to the same live document, with a complete one-to-one mapping. Never insert HTML or JS from the server.
+    func applyPageTranslations(_ strings: [String], target: String, snapshot: PageTextSnapshot) async -> Bool {
+        guard isTranslationContextCurrent(snapshot.contextID), strings.count == snapshot.items.count,
+              let webView = liveWebView, let tabID = focusedTabKey else { return false }
+        let script = """
+        const snapshot = window.__browsTranslationCapture;
+        if (!snapshot || snapshot.id !== captureID || snapshot.nodes.length !== translated.length || snapshot.applied) return false;
+        for (let i = 0; i < snapshot.nodes.length; i++) {
+          if (!snapshot.nodes[i].isConnected || snapshot.nodes[i].nodeValue !== snapshot.originals[i] || typeof translated[i] !== 'string') return false;
+        }
+        for (let i = 0; i < snapshot.nodes.length; i++) snapshot.nodes[i].nodeValue = translated[i];
+        snapshot.applied = translated;
+        return true;
+        """
+        let result = try? await webView.callAsyncJavaScript(script, arguments: ["captureID": snapshot.captureID, "translated": strings], in: nil, contentWorld: .defaultClient)
+        guard result as? Bool == true, isTranslationContextCurrent(snapshot.contextID), webView === liveWebView else { return false }
+        translatedTargets[tabID] = target
         pageTranslationTarget = target
+        return true
     }
 
     func restorePageOriginal() async {
-        guard let liveWebView else { return }
+        guard let webView = liveWebView, let tabID = focusedTabKey else { return }
+        let contextID = translationContextID
         let script = """
-        (() => {
-          const nodes = window.__browsTranslationNodes || [];
-          const originals = window.__browsTranslationOriginals || [];
-          for (let i = 0; i < Math.min(nodes.length, originals.length); i++) {
-            if (nodes[i].isConnected) nodes[i].nodeValue = originals[i];
-          }
-          delete window.__browsTranslationNodes;
-          delete window.__browsTranslationOriginals;
-          return true;
-        })()
+        const snapshot = window.__browsTranslationCapture;
+        if (!snapshot || !snapshot.applied) return false;
+        for (let i = 0; i < snapshot.nodes.length; i++) {
+          if (snapshot.nodes[i].isConnected && snapshot.nodes[i].nodeValue === snapshot.applied[i]) snapshot.nodes[i].nodeValue = snapshot.originals[i];
+        }
+        delete window.__browsTranslationCapture;
+        return true;
         """
-        _ = try? await liveWebView.evaluateJavaScript(script)
-        pageTranslationTarget = nil
+        let result = try? await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .defaultClient)
+        guard isTranslationContextCurrent(contextID), webView === liveWebView else { return }
+        if result as? Bool == true {
+            translatedTargets[tabID] = nil
+            pageTranslationTarget = nil
+        }
     }
 
     // queue lookup from selection

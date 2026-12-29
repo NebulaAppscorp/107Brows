@@ -388,7 +388,7 @@ final class DolaRealtimeAudioClient: ObservableObject {
 
     private func activateAudioSession() throws {
         let audioSession = AVAudioSession.sharedInstance()
-        try audioSession.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+        try audioSession.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try audioSession.setActive(true)
     }
 
@@ -397,6 +397,9 @@ final class DolaRealtimeAudioClient: ObservableObject {
         let player = AVAudioPlayerNode()
         let input = engine.inputNode
         let inputFormat = input.outputFormat(forBus: 0)
+        guard inputFormat.sampleRate.isFinite, inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
+            throw APIError.unavailable
+        }
         guard let pcmFormat = AVAudioFormat(
             commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: false),
             let converter = AVAudioConverter(from: inputFormat, to: pcmFormat)
@@ -423,7 +426,15 @@ final class DolaRealtimeAudioClient: ObservableObject {
     private nonisolated func convert(
         _ buffer: AVAudioPCMBuffer, using converter: AVAudioConverter, format: AVAudioFormat
     ) -> AVAudioPCMBuffer? {
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate) + 32
+        let inputRate = buffer.format.sampleRate
+        guard inputRate.isFinite, inputRate > 0, format.sampleRate.isFinite, format.sampleRate > 0,
+            buffer.frameLength > 0
+        else { return nil }
+        let estimatedCapacity = Double(buffer.frameLength) * format.sampleRate / inputRate + 32
+        guard estimatedCapacity.isFinite, estimatedCapacity > 0,
+            estimatedCapacity <= Double(UInt32.max)
+        else { return nil }
+        let capacity = AVAudioFrameCount(estimatedCapacity)
         guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
         var supplied = false
         var conversionError: NSError?

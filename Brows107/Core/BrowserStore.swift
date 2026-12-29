@@ -20,7 +20,7 @@ import UIKit
     var modalLane: ModalRoute?
     var pendingModal: ModalRoute?
     var paywallUp = false
-    var tokenPaywallUp = false
+    var proPaywallPlacementID = AppMetadata.apphudPaywallPlacementID
     // work out the welcome up
     var welcomeUp = false
     var releaseBanner: UpdateNotice?
@@ -382,7 +382,8 @@ extension BrowserStore {
     }
 
     // Shows the pro paywall
-    func presentProPaywall() {
+    func presentProPaywall(placementID: String = AppMetadata.apphudPaywallPlacementID) {
+        proPaywallPlacementID = placementID
         modalLane = nil
         Task {
             do {
@@ -466,6 +467,9 @@ extension BrowserStore {
                 if launchScenario != nil {
                     // wait for it before moving on
                     try await Task.sleep(for: .milliseconds(650))
+                    #if DEBUG
+                    if launchScenario == "tokens-402" { throw APIError.balance }
+                    #endif
                     assistantPayload = AIReply(
                         remoteChatID: chatRelayID, assistantBody: SampleContent.chatAnswer,
                         referenceMarks: SampleContent.fixturePages.prefix(3).map {
@@ -500,8 +504,16 @@ extension BrowserStore {
     }
 
     func presentTokenPaywall() {
-        modalLane = nil
-        tokenPaywallUp = true
+        AppDiagnosticsLog.event("tokens paywall requested after insufficient balance")
+        if modalLane == .models || modalLane == .menu || modalLane == .site {
+            // Inline overlays have no sheet dismissal callback.
+            pendingModal = nil
+            modalLane = .tokens
+        } else {
+            // AI/Translate/PDF may already be presenting a sheet or cover. Let its onDismiss
+            // deliver the Tokens route instead of requesting two modal presentations at once.
+            enqueueModal(to: .tokens)
+        }
     }
 
     func createVoiceRealtimeSession() async throws -> (remoteChatID: String, session: DolaRealtimeSession) {

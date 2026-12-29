@@ -195,6 +195,23 @@
         }
       }
     },
+    "%@ / mo" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / mo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / 月"
+          }
+        }
+      }
+    },
     "%@ bookmarks" : {
       "localizations" : {
         "en" : {
@@ -234,6 +251,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ tokens" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tokens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 代币"
           }
         }
       }
@@ -1058,9 +1092,6 @@
         }
       }
     },
-    "Ask anything.\nExplore with AI." : {
-
-    },
     "Ask anything…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1301,6 +1332,39 @@
         }
       }
     },
+    "Buy %@ tokens" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy %@ tokens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买 %@ 代币"
+          }
+        }
+      }
+    },
+    "Buy a pack to keep asking." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buy a pack to keep asking."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买代币包以继续提问。"
+          }
+        }
+      }
+    },
     "Buy tokens" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1481,6 +1545,23 @@
         }
       }
     },
+    "Checking translation cost…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking translation cost…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查询翻译费用…"
+          }
+        }
+      }
+    },
     "Choose a document to read or ask about." : {
       "localizations" : {
         "en" : {
@@ -1493,6 +1574,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择要阅读或提问的文档。"
+          }
+        }
+      }
+    },
+    "Choose a subscription or get lifetime Pro access with one payment." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a subscription or get lifetime Pro access with one payment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择订阅方案，或一次付款终身使用 Pro。"
           }
         }
       }
@@ -1966,7 +2064,6 @@
       }
     },
     "Connection is secure" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2893,9 +2990,6 @@
         }
       }
     },
-    "Find answers, explore photos and understand pages faster." : {
-
-    },
     "Find info on this page" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3071,6 +3165,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成已停止"
+          }
+        }
+      }
+    },
+    "Get lifetime access" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get lifetime access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取终身使用权"
           }
         }
       }
@@ -3541,6 +3652,39 @@
         }
       }
     },
+    "Lifetime · pay once" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime · pay once"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终身 · 一次付款"
+          }
+        }
+      }
+    },
+    "Lifetime access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lifetime access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终身使用权"
+          }
+        }
+      }
+    },
     "Light" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3616,6 +3760,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在聆听…"
+          }
+        }
+      }
+    },
+    "Loading plans…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading plans…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载方案…"
+          }
+        }
+      }
+    },
+    "Loading tokens…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading tokens…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载代币…"
           }
         }
       }
@@ -4177,7 +4355,6 @@
       }
     },
     "No token packs are available right now." : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4391,6 +4568,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "画面中只放一个物体，效果会比拍摄一整层货架更好。保持稳定，直到画面锁定。"
+          }
+        }
+      }
+    },
+    "One payment for lifetime Pro access. No subscription." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One payment for lifetime Pro access. No subscription."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次付款，终身使用 Pro，无需订阅。"
+          }
+        }
+      }
+    },
+    "One-time payment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-time payment"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次性付款"
+          }
+        }
+      }
+    },
+    "Online translation" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online translation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线翻译"
           }
         }
       }
@@ -4671,6 +4898,23 @@
         }
       }
     },
+    "Pay once.\nKeep exploring." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay once.\nKeep exploring."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次付款，\n持续探索。"
+          }
+        }
+      }
+    },
     "PDF Document" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4840,6 +5084,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "双指缩放 · 拖动以移动"
+          }
+        }
+      }
+    },
+    "Plans are not available right now." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plans are not available right now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有可购买的方案。"
           }
         }
       }
@@ -6064,6 +6324,7 @@
       }
     },
     "Secure payment · Cancel anytime" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6075,6 +6336,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安全支付 · 随时取消"
+          }
+        }
+      }
+    },
+    "Secure payment · Cancel subscription anytime" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure payment · Cancel subscription anytime"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全支付 · 可随时取消订阅"
+          }
+        }
+      }
+    },
+    "Secure payment · One-time purchase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure payment · One-time purchase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全支付 · 一次性购买"
+          }
+        }
+      }
+    },
+    "Secure payment · One-time purchase, no renewals" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure payment · One-time purchase, no renewals"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全支付 · 一次性购买，无续费"
           }
         }
       }
@@ -6642,6 +6953,23 @@
         }
       }
     },
+    "Subscribe monthly or get lifetime Pro access with one payment." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe monthly or get lifetime Pro access with one payment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按月订阅，或一次付款终身使用 Pro。"
+          }
+        }
+      }
+    },
     "Subscription" : {
       "localizations" : {
         "en" : {
@@ -7152,6 +7480,23 @@
         }
       }
     },
+    "The page changed. Open translation again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page changed. Open translation again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面已更改，请重新打开翻译。"
+          }
+        }
+      }
+    },
     "The page doesn’t cover that. Ask it in chat and AI will search the web." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7210,6 +7555,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法完成购买，请重试。"
+          }
+        }
+      }
+    },
+    "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本将发送至我们的翻译服务器。预计费用：%lld 代币。继续？"
           }
         }
       }
@@ -7336,6 +7698,23 @@
         }
       }
     },
+    "This language isn’t available online or installed on your device." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This language isn’t available online or installed on your device."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此语言尚未在设备上安装，也暂不支持在线翻译。"
+          }
+        }
+      }
+    },
     "This link couldn’t be opened." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7387,6 +7766,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此页面没有可供 AI 读取的文本。"
+          }
+        }
+      }
+    },
+    "This page has too much text for online translation. Select a smaller section." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page has too much text for online translation. Select a smaller section."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面文字过多，无法在线翻译。请选择较短的文本。"
           }
         }
       }
@@ -7624,11 +8020,76 @@
     "Translate" : {
 
     },
+    "Translate online" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate online"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线翻译"
+          }
+        }
+      }
+    },
     "Translated to %@" : {
 
     },
-    "Translating…" : {
-
+    "Translating %lld of %lld blocks…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translating %lld of %lld blocks…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在翻译第 %lld / %lld 段…"
+          }
+        }
+      }
+    },
+    "Translation couldn’t finish. Try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translation couldn’t finish. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻译未完成，请重试。"
+          }
+        }
+      }
+    },
+    "Translation was interrupted. The last request may have been charged. No automatic retry was made." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translation was interrupted. The last request may have been charged. No automatic retry was made."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "翻译已中断。最后一次请求可能已扣费，未自动重试。"
+          }
+        }
+      }
     },
     "Try a clearer shot, or get closer to the object." : {
       "extractionState" : "stale",
@@ -8295,6 +8756,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你已离线"
+          }
+        }
+      }
+    },
+    "You’re out of tokens.\nTop up to continue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re out of tokens.\nTop up to continue."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代币已用完。\n充值后继续。"
           }
         }
       }

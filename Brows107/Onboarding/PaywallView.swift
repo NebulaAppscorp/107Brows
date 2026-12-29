@@ -12,16 +12,45 @@ import StoreKit
 struct PaywallView: View {
     let dismissHandler: () -> Void
     // view state
-    @State private var purchase = PurchaseStore()
+    @State private var purchase: PurchaseStore
     @State private var closeVisible = true
-    @State private var gradientMotion = false
+
+    init(placementID: String = AppMetadata.apphudPaywallPlacementID, dismissHandler: @escaping () -> Void) {
+        self.dismissHandler = dismissHandler
+        _purchase = State(initialValue: PurchaseStore(placementID: placementID))
+    }
     @Environment(BrowserStore.self) private var vault
     @Environment(\.colorScheme) private var interfaceScheme
-    private var usesSampleData: Bool { vault.launchScenario != nil }
+    private var usesSampleData: Bool { vault.launchScenario != nil && !isLiveReview }
+    private var isLiveReview: Bool {
+        #if DEBUG
+            vault.launchScenario?.hasPrefix("paywall-live-") == true
+        #else
+            false
+        #endif
+    }
+    private var form: PurchaseStore.Form { usesSampleData ? .subscriptions : purchase.form }
+    private var selectedProduct: Product? { purchase.chosenProduct }
+    private var headline: LocalizedStringKey { form == .lifetimeOnly ? "Pay once.\nKeep exploring." : "Ask anything.\nExplore with AI." }
+    private var subtitle: LocalizedStringKey {
+        switch form {
+        case .lifetimeOnly: "One payment for lifetime Pro access. No subscription."
+        case .mixedLifetime:
+            purchase.displayedProducts.contains(where: { $0.subscription?.subscriptionPeriod.unit == .month }) && purchase.displayedProducts.count == 2
+                ? "Subscribe monthly or get lifetime Pro access with one payment."
+                : "Choose a subscription or get lifetime Pro access with one payment."
+        default: "Find answers, explore photos and understand pages faster."
+        }
+    }
+    private var paymentNote: LocalizedStringKey {
+        if form == .lifetimeOnly { return "Secure payment · One-time purchase, no renewals" }
+        if form == .mixedLifetime { return "Secure payment · Cancel subscription anytime" }
+        return "Secure payment · Cancel anytime"
+    }
 
     var body: some View {
         ZStack {
-            paywallBackdrop
+            PaywallGradientBackdrop()
             VStack(spacing: 0) {
                 HStack {
                     ZStack {
@@ -44,7 +73,7 @@ struct PaywallView: View {
                     }
                     Spacer()
                     Button {
-                        Task { await purchase.restoreEntitlements() }
+                        if !isLiveReview { Task { await purchase.restoreEntitlements() } }
                     } label: {
                         Text("Restore")
                             .font(.ui(15, weight: .semibold))
@@ -65,97 +94,74 @@ struct PaywallView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Ask anything.\nExplore with AI.")
+                        Text(headline)
                             .font(.ui(30, weight: .semibold))
                             .tracking(0.38)
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
-
-                        Text("Find answers, explore photos and understand pages faster.")
+                        Text(subtitle)
                             .font(.ui(15))
                             .browsExactLineHeight(20)
                             .foregroundStyle(.secondary)
                             .padding(.top, 8)
-
-                self.perksPanel.padding(.top, 18)
-
+                            .fixedSize(horizontal: false, vertical: true)
+                        perksPanel.padding(.top, form == .lifetimeOnly ? 29 : 18)
                         VStack(spacing: 8) {
                             if usesSampleData {
                                 paywallPlanTile("yearly", headingText: "Yearly", price: "$29.99")
                                 paywallPlanTile("weekly", headingText: "Weekly", price: "$3.99")
+                            } else if purchase.busy && purchase.displayedProducts.isEmpty {
+                                ProgressView("Loading plans…").frame(maxWidth: .infinity, minHeight: 92)
+                            } else if purchase.displayedProducts.isEmpty {
+                                VStack(spacing: 10) {
+                                    Text("Plans are not available right now.").font(.ui(15)).foregroundStyle(.secondary)
+                                    Button("Try again") { Task { await purchase.fetchProducts() } }
+                                }.frame(maxWidth: .infinity, minHeight: 92)
                             } else {
                                 ForEach(purchase.displayedProducts, id: \.id) { product in
-                                    paywallProductTile(product)
+                                    if form == .lifetimeOnly && purchase.displayedProducts.count == 1 {
+                                        lifetimeTile(product)
+                                    } else {
+                                        paywallProductTile(product)
+                                    }
                                 }
                             }
                         }
-                        .padding(.top, 18)
-
-                        VStack(spacing: 8) {
-                            HStack(spacing: 8) {
-                                Image("paywall_tick")
-                                    .renderingMode(.original)
-                                    .resizable()
-                                    .frame(width: 16, height: 16)
-                                    .accessibilityHidden(true)
-                                Text("Secure payment · Cancel anytime")
-                                    .font(.ui(12))
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, 0)
-
-                            Button {
-                                Task { await purchase.commitPurchase() }
-                            } label: {
-                                Text(purchase.busy ? "Please wait…" : purchaseCTALabel)
-                                    .font(.ui(17, weight: .semibold))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.horizontal, 16)
-                                    .frame(minHeight: 52)
-                                    .contentShape(Capsule())
-                            }
-                            .foregroundStyle(.white)
-                            .background(Color.black, in: Capsule())
-                            .buttonStyle(.plain)
-                            .controlSize(.large)
-                            .disabled(purchase.busy)
-                            .accessibilityIdentifier("paywall.purchase")
-
-                            HStack(spacing: 4) {
-                                Button("Privacy Policy") { vault.openLegal(.privacy) }
-                                Text("·")
-                                Button("Restore") { Task { await purchase.restoreEntitlements() } }
-                                    .disabled(purchase.busy)
-                                Text("·")
-                                Button("Terms of Use") { vault.openLegal(.terms) }
-                            }
-                            .font(.ui(12))
-                            .foregroundStyle(.tertiary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 8)
-                            .padding(.bottom, 4)
-                        }
-                        .padding(.top, 18)
+                        .padding(.top, form == .lifetimeOnly ? 30 : 18)
                     }
                     .padding(.horizontal, 18)
                     .padding(.top, 24)
+                    .padding(.bottom, 8)
                     .frame(maxWidth: 500)
                     .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
+                footer
+                    .padding(.horizontal, 18)
+                    .frame(maxWidth: 500)
+                    .frame(maxWidth: .infinity)
             }
         }
         // runs every time the view shows up
         .onAppear {
             PaywallLog.paywallPresented(scenario: vault.launchScenario)
             closeVisible = true
-            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
-                gradientMotion = true
+        }
+        .task {
+            if !usesSampleData {
+                await purchase.fetchProducts()
+                #if DEBUG
+                // Test real StoreKit products with alternate sets without changing an Apphud assignment.
+                if vault.launchScenario == "paywall-live-lifetime" {
+                    purchase.storeKitOffers = purchase.storeKitOffers.filter { $0.type == .nonConsumable }
+                    purchase.selectAvailableDefault()
+                } else if vault.launchScenario == "paywall-live-month-year" {
+                    purchase.storeKitOffers = (try? await Product.products(for: ["month_14.99", "year_29.99"])) ?? []
+                    purchase.selectAvailableDefault()
+                }
+                #endif
             }
         }
-        .task { if !usesSampleData { await purchase.fetchProducts() } }
         .onChange(of: purchase.entitlementActive) { _, slot in
             if slot {
                 self.vault.proEntitlementActive = true
@@ -175,65 +181,38 @@ struct PaywallView: View {
     }
 
     private var purchaseCTALabel: LocalizedStringKey {
-        guard purchase.pickedPlanID == "yearly", !usesSampleData else { return "Continue" }
-        if purchase.chosenProduct?.subscription?.introductoryOffer != nil {
-            return "Start 3-day free trial"
-        }
-        return "Continue"
+        form == .lifetimeOnly ? "Get lifetime access" : "Continue"
     }
 
-    @ViewBuilder
-    private var paywallBackdrop: some View {
-        if interfaceScheme == .dark {
-            GeometryReader { geometry in
-                ZStack(alignment: .topLeading) {
-                Color(uiColor: .systemBackground).ignoresSafeArea()
-                RadialGradient(
-                    colors: [Palette.rgb(0x126BE8).opacity(0.34), Palette.rgb(0x081629).opacity(0.08), .clear],
-                    center: .topLeading,
-                    startRadius: 12,
-                    endRadius: 380
-                )
-                .ignoresSafeArea()
-                    Circle()
-                        .fill(Palette.rgb(0x168DFF).opacity(0.22))
-                        .frame(width: geometry.size.width * 1.15, height: geometry.size.width * 1.15)
-                        .blur(radius: 72)
-                        .offset(
-                            x: gradientMotion ? geometry.size.width * 0.22 : -geometry.size.width * 0.22,
-                            y: gradientMotion ? -geometry.size.height * 0.08 : geometry.size.height * 0.06
-                        )
-                }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
+    private var footer: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image("paywall_tick").renderingMode(.original).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+                Text(paymentNote).font(.ui(12)).foregroundStyle(.tertiary)
+            }.frame(maxWidth: .infinity)
+            Button {
+                guard !isLiveReview, !usesSampleData else { return }
+                Task { await purchase.commitPurchase() }
+            } label: {
+                Text(purchase.busy ? "Please wait…" : purchaseCTALabel)
+                    .font(.ui(17, weight: .semibold))
+                    .frame(maxWidth: .infinity).padding(.horizontal, 16).frame(minHeight: 52)
+                    .contentShape(Capsule())
             }
-            .ignoresSafeArea()
-        } else {
-            GeometryReader { geometry in
-                ZStack(alignment: .topLeading) {
-                    LinearGradient(
-                        stops: [
-                            .init(color: Palette.rgb(0x168DFF), location: 0),
-                            .init(color: Palette.rgb(0xAED3FA), location: 0.26),
-                            .init(color: Color.white, location: 0.58),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    Circle()
-                        .fill(Palette.rgb(0x168DFF).opacity(0.22))
-                        .frame(width: geometry.size.width * 1.15, height: geometry.size.width * 1.15)
-                        .blur(radius: 72)
-                        .offset(
-                            x: gradientMotion ? geometry.size.width * 0.22 : -geometry.size.width * 0.22,
-                            y: gradientMotion ? -geometry.size.height * 0.08 : geometry.size.height * 0.06
-                        )
-                }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
+            .foregroundStyle(.white).background(Color.black, in: Capsule()).buttonStyle(.plain)
+            .disabled(purchase.busy || (!usesSampleData && selectedProduct == nil))
+            .opacity(!usesSampleData && selectedProduct == nil ? 0.4 : 1)
+            .accessibilityIdentifier("paywall.purchase")
+            HStack(spacing: 4) {
+                Button("Privacy Policy") { vault.openLegal(.privacy) }
+                Text("·")
+                Button("Restore") { if !isLiveReview { Task { await purchase.restoreEntitlements() } } }.disabled(purchase.busy)
+                Text("·")
+                Button("Terms of Use") { vault.openLegal(.terms) }
             }
-            .ignoresSafeArea()
-        }
+            .font(.ui(12)).foregroundStyle(.tertiary).frame(maxWidth: .infinity)
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 4)
+        }.padding(.top, 8)
     }
 
     // the perks panel block
@@ -336,9 +315,15 @@ extension PaywallView {
                     if planActive { Circle().fill(Color.white).frame(width: 8, height: 8) }
                 }
                 .frame(width: 22, height: 22)
-                Text(purchase.planTitle(for: product)).font(.ui(17, weight: .semibold))
+                Text(product.type == .nonConsumable ? String(localized: "Lifetime · pay once") : purchase.planTitle(for: product))
+                    .font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
-                Text(product.displayPrice).font(.ui(17, weight: .semibold))
+                if purchase.bestValueSKU == product.id {
+                    Text("Best value").font(.ui(10, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.brandInk, in: Capsule())
+                }
+                Text(product.subscription?.subscriptionPeriod.unit == .month && product.subscription?.subscriptionPeriod.value == 1 ? String(format: String(localized: "%@ / mo"), product.displayPrice) : product.displayPrice)
+                    .font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(.primary)
             .padding(.horizontal, 16)
@@ -351,5 +336,90 @@ extension PaywallView {
         .buttonStyle(.plain)
         .accessibilityIdentifier("paywall.product.\(product.id)")
         .accessibilityAddTraits(planActive ? .isSelected : [])
+    }
+
+    private func lifetimeTile(_ product: Product) -> some View {
+        Button { purchase.pickedPlanID = product.id } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Lifetime access").font(.ui(17, weight: .semibold))
+                    Text("One-time payment").font(.ui(13)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(product.displayPrice).font(.ui(24, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(.primary).padding(.horizontal, 20).frame(minHeight: 86)
+            .background(Palette.brandWash, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.brandInk, lineWidth: 2))
+        }.buttonStyle(.plain)
+        .accessibilityIdentifier("paywall.product.\(product.id)")
+        .accessibilityAddTraits(.isSelected)
+    }
+
+}
+
+// Shared animated Figma background for every real offer combination.
+struct PaywallGradientBackdrop: View {
+    @Environment(\.colorScheme) private var interfaceScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var gradientMotion = false
+    @ViewBuilder
+    private var gradient: some View {
+        if interfaceScheme == .dark {
+            GeometryReader { geometry in
+                ZStack(alignment: .topLeading) {
+                Color(uiColor: .systemBackground).ignoresSafeArea()
+                RadialGradient(
+                    colors: [Palette.rgb(0x126BE8).opacity(0.34), Palette.rgb(0x081629).opacity(0.08), .clear],
+                    center: .topLeading,
+                    startRadius: 12,
+                    endRadius: 380
+                )
+                .ignoresSafeArea()
+                    Circle()
+                        .fill(Palette.rgb(0x168DFF).opacity(0.22))
+                        .frame(width: geometry.size.width * 1.15, height: geometry.size.width * 1.15)
+                        .blur(radius: 72)
+                        .offset(
+                            x: gradientMotion ? geometry.size.width * 0.22 : -geometry.size.width * 0.22,
+                            y: gradientMotion ? -geometry.size.height * 0.08 : geometry.size.height * 0.06
+                        )
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
+            }
+            .ignoresSafeArea()
+        } else {
+            GeometryReader { geometry in
+                ZStack(alignment: .topLeading) {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Palette.rgb(0x168DFF), location: 0),
+                            .init(color: Palette.rgb(0xAED3FA), location: 0.26),
+                            .init(color: Color.white, location: 0.58),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    Circle()
+                        .fill(Palette.rgb(0x168DFF).opacity(0.22))
+                        .frame(width: geometry.size.width * 1.15, height: geometry.size.width * 1.15)
+                        .blur(radius: 72)
+                        .offset(
+                            x: gradientMotion ? geometry.size.width * 0.22 : -geometry.size.width * 0.22,
+                            y: gradientMotion ? -geometry.size.height * 0.08 : geometry.size.height * 0.06
+                        )
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    var body: some View {
+        gradient.onAppear {
+            if !reduceMotion { withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) { gradientMotion = true } }
+        }
     }
 }

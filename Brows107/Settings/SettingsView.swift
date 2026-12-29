@@ -38,6 +38,7 @@ struct SettingsView: View {
                                             logSwallowed(error)
                                         }
                                         // animate the change
+                                        vault.proPaywallPlacementID = "Settings"
                                         withAnimation { vault.paywallUp = true }
                                     }
                                 } label: {
@@ -185,7 +186,7 @@ struct SettingsView: View {
             )
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showTokenStore) { TokenStoreView() }
+        .fullScreenCover(isPresented: $showTokenStore) { TokenStoreView() }
             .browsLiquidNavBar()
             // native toolbar, so the glass comes for free
             .toolbar {
@@ -261,56 +262,103 @@ extension SettingsView {
 struct TokenStoreView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var purchase = PurchaseStore(placementID: AppMetadata.apphudTokenPaywallPlacementID)
+    @State private var legalSheet: LegalSheet?
+
+    private var cta: String {
+        guard let product = purchase.chosenProduct, let quantity = purchase.tokenQuantity(for: product) else { return String(localized: "Buy tokens") }
+        return String(format: String(localized: "Buy %@ tokens"), quantity.formatted())
+    }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if purchase.displayedProducts.isEmpty {
-                    ContentUnavailableView(
-                        "Tokens unavailable", systemImage: "sparkles",
-                        description: Text(purchase.checkoutNotice ?? "No token packs are available right now."))
-                } else {
-                    ForEach(purchase.displayedProducts, id: \.id) { product in
-                        Button {
-                            purchase.pickedPlanID = product.id
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(product.displayName).font(.ui(17, weight: .semibold))
-                                    if !product.description.isEmpty {
-                                        Text(product.description).font(.ui(13)).foregroundStyle(.secondary)
-                                    }
-                                }
-                                Spacer()
-                                Text(product.displayPrice).font(.ui(17, weight: .semibold))
-                                if purchase.pickedPlanID == product.id {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.brandInk)
+        ZStack {
+            PaywallGradientBackdrop()
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.ui(17, weight: .semibold)).frame(width: 44, height: 44).contentShape(Circle())
+                    }.buttonStyle(.plain).browsGlassCircle().foregroundStyle(.primary)
+                        .accessibilityLabel("Close").accessibilityIdentifier("tokens.close")
+                    Spacer()
+                }.padding(.horizontal, 22).padding(.top, 6).frame(height: 56)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("You’re out of tokens.\nTop up to continue.")
+                            .font(.ui(30, weight: .semibold)).tracking(0.38).fixedSize(horizontal: false, vertical: true)
+                        Text("Buy a pack to keep asking.")
+                            .font(.ui(15)).foregroundStyle(.secondary).padding(.top, 8)
+                        VStack(spacing: 8) {
+                            if purchase.busy && purchase.displayedProducts.isEmpty {
+                                ProgressView("Loading tokens…").frame(maxWidth: .infinity, minHeight: 140)
+                            } else if purchase.displayedProducts.isEmpty {
+                                VStack(spacing: 12) {
+                                    ContentUnavailableView("Tokens unavailable", systemImage: "sparkles", description: Text("No token packs are available right now."))
+                                    Button("Try again") { Task { await purchase.fetchProducts() } }
+                                }.frame(maxWidth: .infinity).padding(.vertical, 16)
+                            } else {
+                                ForEach(purchase.displayedProducts, id: \.id) { product in
+                                    let selected = purchase.pickedPlanID == product.id
+                                    Button { purchase.pickedPlanID = product.id } label: {
+                                        HStack(spacing: 12) {
+                                            ZStack {
+                                                Circle().fill(selected ? Palette.brandInk : Color(uiColor: .tertiarySystemFill))
+                                                if selected { Circle().fill(.white).frame(width: 8, height: 8) }
+                                            }.frame(width: 22, height: 22)
+                                            Text(purchase.tokenTitle(for: product)).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                            Spacer(minLength: 4)
+                                            if purchase.bestValueSKU == product.id {
+                                                Text("Best value").font(.ui(10, weight: .semibold)).foregroundStyle(.white)
+                                                    .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.brandInk, in: Capsule())
+                                            }
+                                            Text(product.displayPrice).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                        }.foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 69)
+                                            .background(selected ? Palette.brandWash : Palette.paywallUnselected, in: RoundedRectangle(cornerRadius: 20))
+                                            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(selected ? Palette.brandInk : Palette.paywallUnselectedStroke, lineWidth: selected ? 2 : 1))
+                                    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+                                        .accessibilityIdentifier("tokens.product.\(product.id)")
                                 }
                             }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+                        }.padding(.top, 34)
+                    }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 8).frame(maxWidth: 500).frame(maxWidth: .infinity, alignment: .center)
+                }.scrollIndicators(.hidden)
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image("paywall_tick").renderingMode(.original).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+                        Text("Secure payment · One-time purchase").font(.ui(12)).foregroundStyle(.tertiary)
+                    }.frame(maxWidth: .infinity)
+                    Button { Task { await purchase.commitPurchase() } } label: {
+                        Text(purchase.busy ? String(localized: "Please wait…") : cta).font(.ui(17, weight: .semibold))
+                            .foregroundStyle(.white).frame(maxWidth: .infinity).frame(minHeight: 52).background(.black, in: Capsule())
+                    }.buttonStyle(.plain).disabled(purchase.busy || purchase.chosenProduct == nil)
+                        .opacity(purchase.chosenProduct == nil ? 0.4 : 1).accessibilityIdentifier("tokens.purchase")
+                    HStack(spacing: 6) {
+                        Button("Privacy Policy") { if let url = AppMetadata.privacyPolicyLink { legalSheet = LegalSheet(sheetHeading: String(localized: "Privacy Policy"), policyURL: url) } }
+                        Text("·")
+                        Button("Terms of Use") { if let url = AppMetadata.termsOfUseLink { legalSheet = LegalSheet(sheetHeading: String(localized: "Terms of Use"), policyURL: url) } }
+                    }.font(.ui(12)).foregroundStyle(.tertiary).padding(.top, 8).padding(.bottom, 4)
+                }.padding(.horizontal, 16).padding(.top, 8).frame(maxWidth: 500).frame(maxWidth: .infinity)
             }
-            .navigationTitle("Buy tokens")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
-                ToolbarItem(placement: .bottomBar) {
-                    Button(purchase.busy ? "Please wait…" : "Continue") {
-                        Task { await purchase.commitPurchase() }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .disabled(purchase.busy || purchase.displayedProducts.isEmpty)
-                }
-            }
-            .task { await purchase.fetchProducts() }
-            .alert("Purchase", isPresented: Binding(
-                get: { purchase.checkoutNotice != nil }, set: { if !$0 { purchase.checkoutNotice = nil } })) {
-                Button("OK", role: .cancel) { purchase.checkoutNotice = nil }
-            } message: { Text(purchase.checkoutNotice ?? "") }
         }
+        .preferredColorScheme(.light)
+            .task {
+                await purchase.fetchProducts()
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("tokens-402") {
+                    let storefront = await Storefront.current
+                    PaywallLog.emit(.info, "QA storefront=\(storefront?.countryCode ?? "unknown")")
+                    do {
+                        let control = try await Product.products(for: AppMetadata.subscriptionProductIDs)
+                        PaywallLog.storeKitLoaded(source: "QA-control-subscriptions", offers: control.map { (id: $0.id, price: $0.displayPrice) })
+                    } catch { PaywallLog.emit(.warning, "QA subscription lookup failed: \(error.localizedDescription)") }
+                    await PurchaseStore.auditLiveCatalog()
+                }
+                #endif
+            }
+        .onChange(of: purchase.purchaseCompleted) { _, completed in if completed { dismiss() } }
+        .alert("Purchase", isPresented: Binding(
+            get: { purchase.checkoutNotice != nil && !purchase.displayedProducts.isEmpty }, set: { if !$0 { purchase.checkoutNotice = nil } })) {
+            Button("OK", role: .cancel) { purchase.checkoutNotice = nil }
+        } message: { Text(purchase.checkoutNotice ?? "") }
+        .sheet(item: $legalSheet) { item in LegalWebSheet(sheetHeading: item.sheetHeading, policyURL: item.policyURL) }
     }
 }
 

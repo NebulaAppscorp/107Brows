@@ -147,7 +147,7 @@ enum SampleDataInstaller {
             vault.tabStrip[0].pageTitle = "How to brew coffee"
             vault.tabStrip[0].pageURL = URL(string: "https://ncausa.org")
         }
-        if ["chat", "chat-answer", "chats", "models"].contains(vault.launchScenario ?? "") { vault.chromePane = 1 }
+        if ["chat", "chat-answer", "chats", "models", "tokens-402"].contains(vault.launchScenario ?? "") { vault.chromePane = 1 }
         if vault.launchScenario == "b107TabStrip" {
             vault.tabStrip = [
                 BrowserTab(pageTitle: "How to brew coffee", pageURL: URL(string: "https://ncausa.org")),
@@ -160,7 +160,12 @@ enum SampleDataInstaller {
             vault.activeTabKey = vault.tabStrip[0].id
         } 
         if vault.launchScenario == "private" { vault.toggleIncognito(true) }
-        if vault.launchScenario == "menu" { vault.modalLane = .menu }
+        if ["menu", "menu-dark"].contains(vault.launchScenario ?? "") {
+            vault.tabStrip[0].pageTitle = "How to brew coffee"
+            vault.tabStrip[0].pageURL = URL(string: "https://ncausa.org")
+            if vault.launchScenario == "menu-dark" { vault.chromeTheme = "Dark" }
+            vault.modalLane = .menu
+        }
         if vault.launchScenario == "tabs" { vault.modalLane = .tabs }
         if ["chat-answer", "chats", "models"].contains(vault.launchScenario ?? "") {
             let seedConversation = Conversation(

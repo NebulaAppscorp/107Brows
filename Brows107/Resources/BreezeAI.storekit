@@ -14,7 +14,50 @@
 
   ],
   "products" : [
-
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "TOKENPACK200",
+      "localizations" : [
+        { "description" : "200 tokens", "displayName" : "200 Tokens", "locale" : "en_US" }
+      ],
+      "productID" : "tokens_200_1.99",
+      "referenceName" : "200 Tokens",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "TOKENPACK400",
+      "localizations" : [
+        { "description" : "400 tokens", "displayName" : "400 Tokens", "locale" : "en_US" }
+      ],
+      "productID" : "tokens_400_2.99",
+      "referenceName" : "400 Tokens",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : false,
+      "internalID" : "TOKENPACK1000",
+      "localizations" : [
+        { "description" : "1,000 tokens", "displayName" : "1,000 Tokens", "locale" : "en_US" }
+      ],
+      "productID" : "tokens_1000_3.99",
+      "referenceName" : "1,000 Tokens",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "TOKENPACK2000",
+      "localizations" : [
+        { "description" : "2,000 tokens", "displayName" : "2,000 Tokens", "locale" : "en_US" }
+      ],
+      "productID" : "tokens_2000_5.99",
+      "referenceName" : "2,000 Tokens",
+      "type" : "Consumable"
+    }
   ],
   "settings" : {
     "_askToBuyEnabled" : false,

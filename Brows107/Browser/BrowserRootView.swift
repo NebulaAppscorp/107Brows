@@ -116,6 +116,7 @@ struct BrowserRootView: View {
                 case .settings: SettingsView(webLane: webLane)
                 case .downloads: DownloadsView()
                 case .protection: ProtectionView(webLane: webLane)
+                case .tokens: TokenStoreView()
                 default: EmptyView()
                 }
             }
@@ -148,11 +149,8 @@ struct BrowserRootView: View {
                 // ai
                 case .ai: PageAIView(webLane: webLane) 
                 case .translate:
-                    if #available(iOS 18.0, *) {
-                        TranslateSelectionView()
-                    } else {
-                        ContentUnavailableView("Translation unavailable", systemImage: "character.book.closed")
-                    }
+                    TranslateSelectionView()
+                case .tokens: EmptyView() // full-screen cover
                 case .menu: EmptyView()
                 case .chats: ConversationsView()
                 case .models: EmptyView()
@@ -206,13 +204,7 @@ struct BrowserRootView: View {
             .ignoresSafeArea()
         }
         .onAppear {
-            if vault.launchScenario == "menu" { vault.modalLane = .menu }
-        }
-        .sheet(isPresented: Binding(
-            get: { vault.tokenPaywallUp },
-            set: { vault.tokenPaywallUp = $0 }
-        )) {
-            TokenStoreView()
+            if ["menu", "menu-dark"].contains(vault.launchScenario ?? "") { vault.modalLane = .menu }
         }
     } 
 }
@@ -358,7 +350,7 @@ extension BrowserRootView {
             get: {
                 switch vault.modalLane {
                 // search
-                case .search, .pdf, .camera, .tabs, .settings, .downloads, .protection, .models, .site, .menu: nil
+                case .search, .pdf, .camera, .tabs, .settings, .downloads, .protection, .models, .site, .menu, .tokens: nil
                 default: vault.modalLane
                 }
             }, set: { vault.modalLane = $0 })
@@ -368,7 +360,7 @@ extension BrowserRootView {
         Binding(
             get: {
                 switch vault.modalLane {
-                case .settings, .downloads, .protection: vault.modalLane
+                case .settings, .downloads, .protection, .tokens: vault.modalLane
                 default: nil
                 }
             }, set: { vault.modalLane = $0 })
@@ -448,9 +440,11 @@ extension BrowserRootView {
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                         if vault.currentTab?.pageURL?.scheme?.lowercased() == "https" {
-                            Label("Connection is secure", systemImage: "lock.fill")
-                                .font(.ui(11))
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 4) {
+                                Image("browser_menu_lock").renderingMode(.template)
+                                    .foregroundStyle(Palette.brandInk)
+                                Text("Connection is secure").font(.ui(11)).foregroundStyle(.secondary)
+                            }
                         } else if let headingText = vault.currentTab?.pageTitle, vault.currentTab?.pageURL != nil {
                             Text(headingText).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
                         }
@@ -465,10 +459,10 @@ extension BrowserRootView {
                 }
                 .padding(.horizontal, 4)
 
-                VStack(spacing: 10) {
+                VStack(spacing: 18) {
                     // One row per element
                     ForEach(Array(actionRows.enumerated()), id: \.offset) { _, row in
-                        HStack(spacing: 6) {
+                        HStack(spacing: 8) {
                             // one row per element
                             ForEach(row) { action in
                                 menuActionTile(action)
@@ -579,33 +573,51 @@ extension BrowserRootView {
     }
 
 
-    // menu action label
+    // Exact glyph exports from Figma 4287:33672. Template rendering preserves theme contrast.
+    private func menuAsset(for glyph: String) -> String? {
+        switch glyph {
+        case "chevron.right": "browser_menu_forward"
+        case "arrow.clockwise": "browser_menu_reload"
+        case "doc.plaintext": "browser_menu_reader"
+        case "doc.text.magnifyingglass": "browser_menu_find"
+        case "character.book.closed": "browser_menu_translate"
+        case "square.and.arrow.up": "browser_menu_share"
+        case "clock": "browser_menu_history"
+        case "bookmark", "bookmark.fill": "browser_menu_bookmark"
+        case "arrow.down.circle": "browser_menu_downloads"
+        case "hand.raised": "browser_menu_private"
+        case "gearshape": "browser_menu_settings"
+        case "globe": "browser_menu_desktop"
+        default: nil
+        }
+    }
+
+    @ViewBuilder private func menuIcon(_ glyph: String) -> some View {
+        if let asset = menuAsset(for: glyph) {
+            Image(asset).renderingMode(.template)
+        } else {
+            Image(systemName: glyph).font(.ui(20, weight: .regular))
+        }
+    }
+
     private func menuActionLabel(_ action: BrowserMenuAction) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: action.menuGlyph)
-                .font(.ui(18, weight: .medium))
-                .foregroundStyle(action.pinActive ? Color.white : Color(uiColor: .label))
-                .frame(width: 42, height: 42)
+            menuIcon(action.menuGlyph)
+                .foregroundStyle(action.pinActive ? Color.white : action.isDisabled ? Color(uiColor: .tertiaryLabel) : Color(uiColor: .label))
+                .frame(maxWidth: 58, minHeight: 52, maxHeight: 52)
                 .background {
-                    Group {
-                        if action.pinActive {
-                            Circle().fill(Palette.brandInk)
-                        } else {
-                            Circle().fill(Palette.raisedFill)
-                        }
-                    }
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(action.pinActive ? Palette.brandInk : Palette.raisedFill)
                 }
             Text(LocalizedStringKey(action.headingText))
-                .font(.ui(10, weight: .regular))
+                .font(.ui(11, weight: .regular))
                 .foregroundStyle(action.isDisabled ? Color(uiColor: .tertiaryLabel) : Color(uiColor: .secondaryLabel))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.8)
-                // size matches the mock
-                .frame(maxWidth: .infinity, minHeight: 20, maxHeight: 20)
+                .frame(maxWidth: .infinity, minHeight: 13, maxHeight: 26)
         }
-        // Size matches the mock
-        .frame(maxWidth: .infinity, minHeight: 62, alignment: .top)
+        .frame(maxWidth: .infinity, minHeight: 71, alignment: .top)
         .contentShape(Rectangle())
     }
 
@@ -620,8 +632,7 @@ extension BrowserRootView {
         // Plain button, styling comes from the modifiers
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: menuGlyph)
-                    .font(.ui(17, weight: .regular))
+                menuIcon(menuGlyph)
                     .foregroundStyle(Color(uiColor: .label))
                     // size matches the mock
                     .frame(width: 24)
@@ -629,8 +640,7 @@ extension BrowserRootView {
                     .font(.ui(16))
                     .foregroundStyle(Color(uiColor: .label))
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.ui(12, weight: .semibold))
+                Image("browser_menu_chevron").renderingMode(.template)
                     .foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 12)
@@ -757,6 +767,12 @@ extension BrowserRootView {
             webLane.findMatchIndex = 0
             webLane.findMatchCount = 0
         }
+        #if DEBUG
+            if review == "tokens-402", vault.aiThreads.isEmpty, !vault.assistantBusy {
+                vault.composerDraft = "QA: insufficient balance"
+                vault.submitComposer()
+            }
+        #endif
         if let fixture = PageLoadError.sampleFailure(review) {
             webLane.pageError = fixture
             webLane.navPending = false

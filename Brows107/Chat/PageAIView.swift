@@ -7,6 +7,7 @@
 
 import SwiftUI
 @preconcurrency import Translation
+import NaturalLanguage
 
 /// Where the page-AI sheet is: asking, generating, answered, failed.
 private enum PageAIPhase: Equatable {
@@ -696,8 +697,7 @@ extension PageAIView {
     }
 }
 
-/// Uses Apple's on-device Translation framework for selected text or the live page DOM.
-@available(iOS 18.0, *)
+/// Uses already-installed Apple languages, or the real server translation endpoint with consent.
 struct TranslateSelectionView: View {
     @Environment(BrowserStore.self) private var vault
     @Environment(WebSession.self) private var webLane
@@ -710,7 +710,14 @@ struct TranslateSelectionView: View {
     @State private var isTranslating = false
     @State private var isShowingOriginal = false
     @State private var errorText: String?
-    @State private var translationConfiguration: TranslationSession.Configuration?
+    @State private var snapshot: WebSession.PageTextSnapshot?
+    @State private var contextID: UUID?
+    @State private var translationTask: Task<Void, Never>?
+    @State private var showOnlineConfirmation = false
+    @State private var onlinePlan: PageTranslationPlan?
+    @State private var onlineSource: String?
+    @State private var onlineCost = 0
+    @State private var progressText = ""
 
     private var filteredLocales: [TranslateLocale] {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return TranslateLocale.supported }
@@ -802,6 +809,8 @@ struct TranslateSelectionView: View {
                                     .padding(.horizontal, 20).frame(height: 56).contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
+                                .disabled(isTranslating || showOnlineConfirmation)
+                                .accessibilityIdentifier("translate.language.\(locale.id)")
                                 if locale.id != filteredLocales.last?.id { Divider().padding(.leading, 20) }
                             }
                         }
@@ -813,7 +822,7 @@ struct TranslateSelectionView: View {
             if isTranslating {
                 HStack(spacing: 10) {
                     ProgressView().tint(Palette.brandInk)
-                    Text("Translating…").font(.ui(14)).foregroundStyle(.secondary)
+                    Text(progressText.isEmpty ? String(localized: "Translating…") : progressText).font(.ui(14)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity).padding(.bottom, 16)
             } else if let errorText {
@@ -830,58 +839,203 @@ struct TranslateSelectionView: View {
         .presentationDetents([.height(465), .large])
         .presentationDragIndicator(.visible)
         .task {
+            contextID = webLane.translationContextID
             if webLane.pendingTranslationIsWholePage {
-                sourceItems = await webLane.captureTranslatableTextNodes()
+                snapshot = await webLane.captureTranslatableTextNodes()
+                sourceItems = snapshot?.items ?? []
                 if sourceItems.isEmpty { errorText = String(localized: "No translatable text found on this page.") }
             } else {
                 sourceText = vault.quotedSpan ?? ""
                 sourceItems = sourceText.isEmpty ? [] : [sourceText]
             }
         }
-        .translationTask(translationConfiguration) { session in
-            await translate(using: session)
+        .alert("Online translation", isPresented: $showOnlineConfirmation) {
+            Button("Cancel", role: .cancel) { onlinePlan = nil }
+            Button("Translate online") { beginOnlineTranslation() }
+        } message: {
+            Text(String(format: String(localized: "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?"), Int64(onlineCost)))
+        }
+        .onDisappear { translationTask?.cancel(); translationTask = nil }
+        .onChange(of: webLane.translationContextID) { _, _ in
+            translationTask?.cancel()
+            translationTask = nil
+            showOnlineConfirmation = false
+            onlinePlan = nil
+            isTranslating = false
+            errorText = String(localized: "The page changed. Open translation again.")
         }
     }
 
     private func startTranslation(to locale: TranslateLocale) {
+        guard !isTranslating, !showOnlineConfirmation else { return }
         guard !sourceItems.isEmpty else { errorText = String(localized: "No translatable text found on this page."); return }
+        guard let contextID, webLane.isTranslationContextCurrent(contextID), !vault.incognito else {
+            errorText = String(localized: "The page changed. Open translation again."); return
+        }
         targetLocale = locale
+        translatedText = nil
         isShowingOriginal = false
         errorText = nil
+        onlinePlan = nil
         isTranslating = true
-        translationConfiguration?.invalidate()
-        translationConfiguration = TranslationSession.Configuration(
-            source: nil,
-            target: Locale.Language(identifier: locale.id)
-        )
-    }
-
-    @MainActor private func translate(using session: TranslationSession) async {
-        do {
-            var results: [String] = []
-            let batchSize = 30
-            for start in stride(from: 0, to: sourceItems.count, by: batchSize) {
-                let end = min(start + batchSize, sourceItems.count)
-                let requestTexts = Array(sourceItems[start..<end])
-                let requests = Self.makeTranslationRequests(requestTexts)
-                let responses = try await session.translations(from: requests)
-                results.append(contentsOf: responses.map(\.targetText))
+        progressText = String(localized: "Translating…")
+        translationTask = Task { @MainActor in
+            defer { if !Task.isCancelled { isTranslating = false } }
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(sourceItems.joined(separator: " ").prefix(20_000).description)
+            let source = recognizer.dominantLanguage?.rawValue
+            do {
+                if source == locale.id, snapshot == nil {
+                    try await finishTranslation(sourceItems, target: locale.id, contextID: contextID)
+                    return
+                }
+                if #available(iOS 26.0, *), let source, source != locale.id {
+                    do {
+                        let results = try await translateInstalled(source: source, target: locale.id)
+                        try await finishTranslation(results, target: locale.id, contextID: contextID)
+                        return
+                    } catch is CancellationError { throw CancellationError() }
+                    catch PageTranslationError.pageChanged { throw PageTranslationError.pageChanged }
+                    catch { /* No download or partial local application. Offer the server fallback. */ }
+                }
+                guard PageTranslationPlan.onlineLocales.contains(locale.id) else {
+                    throw PageTranslationError.languageNotInstalled
+                }
+                let plan = try PageTranslationPlan(sourceItems)
+                let supportedSource = snapshot == nil ? PageTranslationPlan.supportedSource(source) : nil // pages can contain multiple languages
+                let cached = webLane.cachedPageTranslation(source: supportedSource, target: locale.id, contextID: contextID)
+                let missing = plan.uniqueTexts.filter { cached[$0] == nil }
+                if missing.isEmpty {
+                    try await finishTranslation(plan.assemble(cached), target: locale.id, contextID: contextID)
+                    return
+                }
+                guard await vault.requireServerSubscription(feature: "page-translation") else { return }
+                try Task.checkCancellation()
+                guard webLane.isTranslationContextCurrent(contextID) else { throw PageTranslationError.pageChanged }
+                if let snapshot, !(await webLane.validatePageTranslationSnapshot(snapshot)) { throw PageTranslationError.pageChanged }
+                progressText = String(localized: "Checking translation cost…")
+                // The quote contains lengths and language codes only, not the page text.
+                let counts = Dictionary(grouping: missing, by: { $0.unicodeScalars.count }).mapValues(\.count)
+                var total = 0
+                for length in counts.keys.sorted() {
+                    try Task.checkCancellation()
+                    let price = try await vault.aiService.quotePageTranslation(characters: length, source: supportedSource, target: locale.id)
+                    let (subtotal, overflow1) = price.multipliedReportingOverflow(by: counts[length] ?? 0)
+                    let (sum, overflow2) = total.addingReportingOverflow(subtotal)
+                    guard !overflow1, !overflow2 else { throw APIError.invalidResponse }
+                    total = sum
+                }
+                try Task.checkCancellation()
+                guard webLane.isTranslationContextCurrent(contextID) else { throw PageTranslationError.pageChanged }
+                onlinePlan = plan
+                onlineSource = supportedSource
+                onlineCost = total
+                showOnlineConfirmation = true
+            } catch is CancellationError {} catch {
+                handleTranslationError(error)
             }
-            if webLane.pendingTranslationIsWholePage {
-                await webLane.applyPageTranslations(results, target: targetLocale.id)
-                dismiss()
-            } else {
-                translatedText = results.first
-            }
-        } catch {
-            errorText = String(localized: "Translation couldn’t finish. Check that the language is available and try again.")
         }
-        isTranslating = false
     }
 
-    nonisolated private static func makeTranslationRequests(_ strings: [String]) -> [TranslationSession.Request] {
-        strings.map { TranslationSession.Request(sourceText: $0) }
+    @available(iOS 26.0, *)
+    @MainActor private func translateInstalled(source sourceCode: String, target targetCode: String) async throws -> [String] {
+        let source = Locale.Language(identifier: sourceCode)
+        let target = Locale.Language(identifier: targetCode)
+        let session: TranslationSession
+        if #available(iOS 26.4, *) {
+            session = TranslationSession(installedSource: source, target: target, preferredStrategy: .lowLatency)
+        } else {
+            session = TranslationSession(installedSource: source, target: target)
+        }
+        guard await session.isReady else { throw PageTranslationError.languageNotInstalled }
+        var mapped: [Int: String] = [:]
+        for start in stride(from: 0, to: sourceItems.count, by: 30) {
+            try Task.checkCancellation()
+            let end = min(start + 30, sourceItems.count)
+            let requests = Self.makeTranslationRequests(Array(sourceItems[start..<end]), start: start)
+            let responses = try await session.translations(from: requests)
+            for response in responses {
+                guard let id = response.clientIdentifier, let index = Int(id), (start..<end).contains(index), mapped[index] == nil else {
+                    throw APIError.invalidResponse
+                }
+                mapped[index] = response.targetText
+            }
+        }
+        guard mapped.count == sourceItems.count else { throw APIError.invalidResponse }
+        return try sourceItems.indices.map { index in
+            guard let text = mapped[index], !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw APIError.invalidResponse }
+            let original = sourceItems[index]
+            return String(original.prefix(while: { $0.isWhitespace })) + text.trimmingCharacters(in: .whitespacesAndNewlines) + String(original.reversed().prefix(while: { $0.isWhitespace }).reversed())
+        }
     }
+
+    @available(iOS 18.0, *)
+    nonisolated private static func makeTranslationRequests(_ strings: [String], start: Int) -> [TranslationSession.Request] {
+        strings.enumerated().map { TranslationSession.Request(sourceText: $0.element, clientIdentifier: String(start + $0.offset)) }
+    }
+
+    @MainActor private func beginOnlineTranslation() {
+        guard let plan = onlinePlan, let contextID, webLane.isTranslationContextCurrent(contextID), !vault.incognito else { return }
+        let target = targetLocale.id
+        let source = onlineSource
+        isTranslating = true
+        errorText = nil
+        translationTask = Task { @MainActor in
+            defer { if !Task.isCancelled { isTranslating = false } }
+            do {
+                if let snapshot, !(await webLane.validatePageTranslationSnapshot(snapshot)) { throw PageTranslationError.pageChanged }
+                var translated = webLane.cachedPageTranslation(source: source, target: target, contextID: contextID)
+                let missing = plan.uniqueTexts.filter { translated[$0] == nil }
+                // One POST per unique text is the published contract. Do not invent a batch or delimiter protocol.
+                for (offset, text) in missing.enumerated() {
+                    try Task.checkCancellation()
+                    guard webLane.isTranslationContextCurrent(contextID), !vault.incognito else { throw PageTranslationError.pageChanged }
+                    progressText = String(format: String(localized: "Translating %lld of %lld blocks…"), Int64(offset + 1), Int64(missing.count))
+                    let value = try await vault.aiService.translatePageText(text, source: source, target: target)
+                    try Task.checkCancellation()
+                    guard webLane.isTranslationContextCurrent(contextID) else { throw PageTranslationError.pageChanged }
+                    translated[text] = value
+                    webLane.rememberPageTranslation(value, text: text, source: source, target: target, contextID: contextID)
+                }
+                try await finishTranslation(plan.assemble(translated), target: target, contextID: contextID)
+                onlinePlan = nil
+            } catch is CancellationError {} catch {
+                // Completed blocks are cached for this document. Never automatically replay a billable request.
+                handleTranslationError(error, online: true)
+            }
+        }
+    }
+
+    @MainActor private func finishTranslation(_ results: [String], target: String, contextID: UUID) async throws {
+        try Task.checkCancellation()
+        guard webLane.isTranslationContextCurrent(contextID), results.count == sourceItems.count else { throw PageTranslationError.pageChanged }
+        if let snapshot {
+            guard await webLane.applyPageTranslations(results, target: target, snapshot: snapshot) else { throw PageTranslationError.pageChanged }
+            dismiss()
+        } else {
+            translatedText = results.first
+        }
+    }
+
+    @MainActor private func handleTranslationError(_ error: Error, online: Bool = false) {
+        guard !Task.isCancelled else { return }
+        if (error as? APIError) == .balance { vault.presentTokenPaywall(); return }
+        if let localError = error as? PageTranslationError {
+            errorText = localError == .languageNotInstalled
+                ? String(localized: "This language isn’t available online or installed on your device.")
+                : String(localized: "The page changed. Open translation again.")
+        } else if online, let api = error as? APIError, [.network, .unavailable, .invalidResponse].contains(api) {
+            errorText = String(localized: "Translation was interrupted. The last request may have been charged. No automatic retry was made.")
+        } else if (error as? APIError) == .tooLarge {
+            errorText = String(localized: "This page has too much text for online translation. Select a smaller section.")
+        } else {
+            errorText = (error as? APIError)?.errorDescription ?? String(localized: "Translation couldn’t finish. Try again.")
+        }
+    }
+}
+
+private enum PageTranslationError: Error, Equatable {
+    case languageNotInstalled, pageChanged
 }
 
 private struct TranslateLocale: Identifiable {
