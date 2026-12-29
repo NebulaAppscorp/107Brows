@@ -378,7 +378,7 @@ extension DocumentView {
         let faint = UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.3)
         // work out the soft
         let soft = UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.6)
-        let ruleStroke = UIColor(red: 214 / 255, green: 226 / 255, blue: 220 / 255, alpha: 1)
+        let ruleStroke = UIColor(red: 217 / 255, green: 227 / 255, blue: 239 / 255, alpha: 1)
         let grid = UIColor(red: 191 / 255, green: 191 / 255, blue: 191 / 255, alpha: 1)
         func draftText(
             _ slot: String, _ rect: CGRect, size: CGFloat, weight: UIFont.Weight = .regular, color: UIColor, lineHeight: CGFloat,
@@ -421,9 +421,9 @@ extension DocumentView {
                     "3.3  Brew ratio", CGRect(x: 26, y: 187, width: 310, height: 15), size: 11, weight: .semibold, color: .black,
                     lineHeight: 15, dy: -0.9, dx: 0.5)
                 draftText(
-                    "The reference ratio is 1 : 16 by mass — 60 g of ground coffee per litre of water — measured before brewing. Deviations of more than ±10 % shall be recorded in the cupping form.",
+                    "The reference ratio is 1 : 16 by mass — 60 g of ground coffee per litre of water — measured before brewing. Deviations of more than ±10% shall be recorded in the cupping form.",
                     CGRect(x: 26, y: 208, width: 310, height: 45), size: 10, color: soft, lineHeight: 15, dy: -1.2)
-                UIColor(red: 242 / 255, green: 245 / 255, blue: 243 / 255, alpha: 1).setFill()
+                UIColor(red: 244 / 255, green: 247 / 255, blue: 251 / 255, alpha: 1).setFill()
                 UIRectFill(CGRect(x: 26, y: 267.67, width: 310, height: 26))
                 grid.setStroke()
                 let table = UIBezierPath(rect: CGRect(x: 26.5, y: 268.17, width: 309, height: 106))
@@ -488,7 +488,7 @@ struct NativePDFView: UIViewRepresentable {
         hostName.displayMode = .singlePageContinuous
         hostName.backgroundColor = UIColor {
             $0.userInterfaceStyle == .dark
-                ? .secondarySystemBackground : UIColor(red: 231 / 255, green: 239 / 255, blue: 235 / 255, alpha: 1)
+                ? .secondarySystemBackground : UIColor(red: 229 / 255, green: 243 / 255, blue: 1, alpha: 1)
         }
         if freezesPagePosition {
             hostName.autoScales = false
@@ -571,7 +571,7 @@ extension NativePDFView {
             path.append(UIBezierPath(roundedRect: bounds, cornerRadius: 6))
             shape.frame = bounds
             shape.path = path.cgPath
-            shape.fillColor = UIColor(red: 231 / 255, green: 239 / 255, blue: 235 / 255, alpha: 1).cgColor
+            shape.fillColor = UIColor(red: 229 / 255, green: 243 / 255, blue: 1, alpha: 1).cgColor
         }
     }  
     final class CornersProvider: NSObject, PDFPageOverlayViewProvider {
@@ -624,6 +624,6 @@ private enum PDFColors {
     static let canvasView = Color(
         uiColor: UIColor {
             $0.userInterfaceStyle == .dark
-                ? .secondarySystemBackground : UIColor(red: 231 / 255, green: 239 / 255, blue: 235 / 255, alpha: 1)    
+                ? .secondarySystemBackground : UIColor(red: 229 / 255, green: 243 / 255, blue: 1, alpha: 1)
         })
 }

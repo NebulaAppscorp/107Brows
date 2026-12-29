@@ -21,30 +21,30 @@ struct OnboardingBackdrop: View {
         switch welcomeStepIndex {
         case 1:
             return [
-                (132, -130, 400, 330, Palette.rgb(0x1FB6A6), 140),
+                (132, -130, 400, 330, Palette.rgb(0x00B8F5), 140),
                 (-118, -160, 360, 300, Palette.brandInk, 150),
-                (-48, -90, 440, 280, Palette.rgb(0x00B37A), 140),
+                (-48, -90, 440, 280, Palette.rgb(0x2894FF), 140),
                 (122, 40, 400, 250, Palette.brandWash, 130),
             ]
         case 2:
             return [
                 (-118, -160, 360, 300, Palette.brandInk, 150),
-                (132, -130, 400, 330, Palette.rgb(0x1FB6A6), 140),
-                (-48, -90, 440, 280, Palette.rgb(0x00B37A), 140),
+                (132, -130, 400, 330, Palette.rgb(0x00B8F5), 140),
+                (-48, -90, 440, 280, Palette.rgb(0x2894FF), 140),
                 (122, 40, 400, 250, Palette.brandWash, 130),
             ]
         case 3, 5:
             return [
-                (-60, -210, 520, 360, Palette.rgb(0x1FB6A6), 140),
+                (-60, -210, 520, 360, Palette.rgb(0x00B8F5), 140),
                 (40, -150, 420, 320, Palette.brandInk, 150),
-                (-90, -30, 580, 300, Palette.rgb(0x00B37A), 140),
+                (-90, -30, 580, 300, Palette.rgb(0x2894FF), 140),
                 (60, 110, 380, 240, Palette.brandWash, 130),
             ]
         default:
             return [
-                (-130, -170, 400, 330, Palette.rgb(0x1FB6A6), 140),
+                (-130, -170, 400, 330, Palette.rgb(0x00B8F5), 140),
                 (160, -190, 360, 300, Palette.brandInk, 150),
-                (10, -60, 440, 280, Palette.rgb(0x00B37A), 140),
+                (10, -60, 440, 280, Palette.rgb(0x2894FF), 140),
                 (-120, 100, 400, 250, Palette.brandWash, 130),
             ]
         }
@@ -114,10 +114,10 @@ struct PrivateHomeBackdrop: View {
 struct BrowserHomeBackdrop: View {  
     @Environment(\.colorScheme) private var interfaceScheme
     private let washBlobs: [(x: CGFloat, y: CGFloat, stageWidth: CGFloat, h: CGFloat, color: Color, blur: CGFloat)] = [
-        (-130, -170, 400, 330, Palette.rgb(0x1FB6A6), 140),
+        (-130, -170, 400, 330, Palette.rgb(0x00B8F5), 140),
         (160, -190, 360, 300, Palette.brandInk, 150),
-        (10, -60, 440, 280, Palette.rgb(0x00B37A), 140),
-        (-120, 100, 400, 250, Palette.rgb(0xE6F5EF), 130),
+        (10, -60, 440, 280, Palette.rgb(0x2894FF), 140),
+        (-120, 100, 400, 250, Palette.rgb(0xE6F1FF), 130),
     ]
 
     var body: some View {

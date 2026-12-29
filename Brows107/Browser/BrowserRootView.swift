@@ -24,7 +24,10 @@ struct BrowserRootView: View {
     private var showsAIOnBar: Bool { hasPage && vault.aiOrbVisible && !vault.incognito }
     private var isBrowserMenuPresented: Bool { vault.modalLane == .menu }
     private var pageTopUsesLightColor: Bool { (vault.preferredScheme ?? systemColorScheme) == .light }
-    private var pageTopColor: Color { pageTopUsesLightColor ? .white : .black }
+    private var pageTopColor: Color {
+        if let pageColor = webLane.pageTopBackgroundColor { return Color(uiColor: pageColor) }
+        return pageTopUsesLightColor ? .white : .black
+    }
 
     var body: some View {
         @Bindable var vault = vault
@@ -34,7 +37,9 @@ struct BrowserRootView: View {
                 surfacePages
                 .background(Color.clear)
                 .navigationBarTitleDisplayMode(.inline)
-                .browsLiquidNavBar(hidesBackground: true)
+                // Chat text must not show through the navigation controls while scrolling.
+                .toolbarBackground(vault.chromePane == 1 ? Palette.canvasView : Color.clear, for: .navigationBar)
+                .toolbarBackground(vault.chromePane == 1 ? .visible : .hidden, for: .navigationBar)
                 .toolbar(showTopChrome && !webLane.readerActive ? .visible : .hidden, for: .navigationBar)
                 .safeAreaPadding(.top, 0)
                 .toolbarColorScheme(
@@ -50,24 +55,7 @@ struct BrowserRootView: View {
             }
             .overlay(alignment: .bottom) {
                 if showBrowserBottom, vault.modalLane != .menu, webLane.showFind, hasPage {
-                    FindOnPageBar(
-                        draftText: $webLane.findText,
-                        matchIndex: webLane.findMatchIndex,
-                        matchCount: webLane.findMatchCount,
-                        autoFocus: vault.launchScenario != "find-no-keyboard" && vault.launchScenario != "find-live-no-keyboard",
-                        onQueryChange: { webLane.searchInPage($0) },
-                        onSubmit: { webLane.advanceFind(direction: .forward) },
-                        onPrev: { webLane.advanceFind(direction: .backward) },
-                        onNext: { webLane.advanceFind(direction: .forward) },
-                        onDone: {
-                            webLane.clearInPageFind()
-                            webLane.showFind = false
-                            webLane.findText = ""
-                            webLane.findMatchIndex = 0
-                            webLane.findMatchCount = 0
-                        }
-                    )
-                    // spacing from the design
+                    findControl
                     .padding(.bottom, keyboardVisible ? 8 : 88)
                     .zIndex(2)
                 }
@@ -242,9 +230,29 @@ extension BrowserRootView {
             .browsBrowserBottomToolbar(shows: showBrowserBottom && !webLane.showFind) {
                 browserBottomBar
                     .animation(nil, value: vault.modalLane)
-            }
+        }
             .browsScrollEdgeEffectHidden(.bottom)
             .ignoresSafeArea(.container, edges: .top)
+    }
+
+    private var findControl: some View {
+        FindOnPageBar(
+            draftText: $webLane.findText,
+            matchIndex: webLane.findMatchIndex,
+            matchCount: webLane.findMatchCount,
+            autoFocus: vault.launchScenario != "find-no-keyboard" && vault.launchScenario != "find-live-no-keyboard",
+            onQueryChange: { webLane.searchInPage($0) },
+            onSubmit: { webLane.advanceFind(direction: .forward) },
+            onPrev: { webLane.advanceFind(direction: .backward) },
+            onNext: { webLane.advanceFind(direction: .forward) },
+            onDone: {
+                webLane.clearInPageFind()
+                webLane.showFind = false
+                webLane.findText = ""
+                webLane.findMatchIndex = 0
+                webLane.findMatchCount = 0
+            }
+        )
     }
 
     // browser nav bar
@@ -266,7 +274,7 @@ extension BrowserRootView {
                     // tap handler below
                     Button(action: revealCameraSheet) {
                         Image(systemName: "camera.viewfinder")
-                            .foregroundStyle(.primary) 
+                            .foregroundStyle(.primary)
                     }
                     .tint(.primary)
                     .accessibilityLabel("Search by photo")
@@ -644,7 +652,7 @@ extension BrowserRootView {
                     }
                 } else if vault.launchScenario != nil,
                     ![
-                        "live", "find-live", "find-live-no-keyboard", "xcom", "xcom-unshielded", "page-scroll", "page-offline",
+                        "live", "find-live", "find-live-no-keyboard", "xcom", "xcom-unshielded", "page-scroll", "page-edges", "page-offline",
                         "page-not-responding", "page-not-found", "offline", "not-responding", "not-found",
                     ].contains(vault.launchScenario ?? "")
                 {
@@ -673,19 +681,22 @@ extension BrowserRootView {
     private var browserBottomBar: some View {
         BrowserBottomBar(
             canStepBack: hasPage || reviewShowsBackEnabled,
+            canStepForward: webLane.canGoForward,
             isPrivate: vault.incognito,
-            isDark: !pageTopUsesLightColor && !vault.incognito,
             addressTitle: hasPage ? (vault.currentTab?.pageURL?.host ?? "") : "",
             addressSpinner: webLane.navPending,
-            showsShield: vault.modalLane == .site,
             showsAI: showsAIOnBar,
+            showsAdBlock: hasPage && !vault.incognito && vault.shieldAds && vault.blockedTally > 0,
             onBack: { webLane.stepBackOrHome() },
+            onForward: { webLane.stepHistoryForward() },
+            onMenu: { vault.modalLane = .menu },
             onAddress: {
                 omniboxDraft = vault.currentTab?.pageURL?.absoluteString ?? ""
                 vault.modalLane = .search
             },
             onAI: presentAI,
-            onMenu: { vault.modalLane = .menu }
+            onTabs: { vault.modalLane = .tabs },
+            onProtection: { vault.modalLane = .site }
         )
     }
 

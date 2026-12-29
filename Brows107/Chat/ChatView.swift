@@ -18,6 +18,7 @@ struct ChatView: View {
         "Summarize a link I paste", "Find where this photo is from", "Explain a topic step by step",
     ]
     @FocusState private var composerFocused: Bool
+    @State private var didDragConversation = false
     var body: some View {
         @Bindable var vault = vault
         VStack(spacing: 0) {
@@ -47,23 +48,41 @@ struct ChatView: View {
                         maxWidth: 700
                     ).frame(maxWidth: .infinity)
                 }
+                .chatInitialScrollAnchor(hasMessages: vault.currentThread?.threadTurns.isEmpty == false)
+                .clipped()
                 .scrollDismissesKeyboard(.immediately)
                 .browsScrollEdgeEffectHidden()
                 .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
-                // keep derived state in sync
-                .onChange(of: vault.currentThread?.threadTurns.count) { _, _ in
-                    withAnimation { proxy.scrollTo("bottom", anchor: .bottom) }
+                .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in
+                    didDragConversation = true
+                })
+                // The native initial anchor is an estimate while a long LazyVStack is laid out.
+                // Align its real end once per history open, never while the reader is dragging.
+                .task(id: vault.savedThreadOpenRevision) {
+                    didDragConversation = false
+                    guard vault.currentThread?.threadTurns.isEmpty == false else { return }
+                    try? await Task.sleep(for: .milliseconds(120))
+                    guard !Task.isCancelled, !didDragConversation else { return }
+                    proxy.scrollTo("bottom", anchor: .bottom)
+                }
+                // Scroll for new turns, not for layout changes or manual reading.
+                .onChange(of: vault.currentThread?.threadTurns.last?.id) { _, lastTurn in
+                    if lastTurn != nil { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
                 }
                 // follow the value, not the action
                 .onChange(of: vault.assistantBusy) { _, isBusy in
                     if isBusy { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } }
                 }
             }
+            // SwiftUI can retain the scroll offset when the tab swaps histories.
+            // Start a new scroll view only when the conversation identity changes.
+            .id(vault.currentThread?.id)
             inputDeck
                 // Spacing from the design
                 .padding(.horizontal, 12)
                 // breathing room
                 .padding(.bottom, Self.keyboardGap)
+                .background(Palette.canvasView.ignoresSafeArea(edges: .bottom))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // background goes behind everything
@@ -149,7 +168,8 @@ struct ChatView: View {
     // input deck row
     private var inputDeck: some View {
         @Bindable var vault = vault
-        return VStack(spacing: 0) { 
+        let canSend = !vault.assistantBusy && (!vault.composerDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vault.attachedPhoto != nil)
+        return VStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     if vault.currentThread?.threadTurns.contains(where: { !$0.fromVisitor }) == true {
@@ -220,7 +240,7 @@ struct ChatView: View {
                 // breathing room
                 .padding(.top, 12)
             }
-            HStack(alignment: .bottom, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
                 PhotosPicker(selection: $galleryAttachToken, matching: .images) {
                     Image(systemName: "plus.circle")
                         .font(.ui(20, weight: .regular))
@@ -237,22 +257,29 @@ struct ChatView: View {
                     .onSubmit { vault.submitComposer() }
                     .padding(.vertical, 6)
                     .accessibilityIdentifier("chat.input")
-                Button("Send", systemImage: "arrow.up") {
+                Button {
                     vault.submitComposer()
                     composerFocused = false
-                }.labelStyle(.iconOnly).browsGlassProminentButtonStyle().buttonBorderShape(.circle).tint(Palette.brandInk)
-                    .disabled(
-                        vault.assistantBusy
-                            || (vault.composerDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                && vault.attachedPhoto == nil)
-                    ).accessibilityIdentifier("chat.send")
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(canSend ? Color.white : Color(uiColor: .secondaryLabel))
+                        .frame(width: 34, height: 34)
+                        .background(canSend ? Palette.brandInk : Palette.raisedFill, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSend)
+                .accessibilityLabel("Send")
+                .accessibilityIdentifier("chat.send")
             }
             .padding(6)
             // Breathing room
             .padding(.leading, 8)    
             .background(Palette.canvasView, in: Capsule())
             .overlay(Capsule().stroke(Palette.brandInk.opacity(interfaceScheme == .dark ? 0.28 : 0.18)))
-            .frame(height: 46)
+            .frame(minHeight: 52)
             // Spacing from the design
             .padding(.top, 12)
             Spacer(minLength: 8).frame(height: 8)
@@ -265,6 +292,17 @@ struct ChatView: View {
         // Breathing room
         .padding(.bottom, 10)
         .background(Color.clear)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func chatInitialScrollAnchor(hasMessages: Bool) -> some View {
+        if #available(iOS 18.0, *) {
+            self.defaultScrollAnchor(hasMessages ? .bottom : .top, for: .initialOffset)
+        } else {
+            self.defaultScrollAnchor(hasMessages ? .bottom : .top)
+        }
     }
 }
 
@@ -537,7 +575,7 @@ extension ChatBubble {
 }
 
 @MainActor
-final class NativeSpeechPlayer: NSObject, ObservableObject, @preconcurrency AVSpeechSynthesizerDelegate {
+final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published private(set) var isSpeaking = false
     private let synthesizer = AVSpeechSynthesizer()
 

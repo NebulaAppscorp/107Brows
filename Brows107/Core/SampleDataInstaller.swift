@@ -79,6 +79,30 @@ enum SampleDataInstaller {
             vault.shieldTrackers = false
             vault.shieldRedirects = false
         }
+        #if DEBUG
+        if vault.launchScenario == "page-edges" {
+            do {
+                let folder = URL.cachesDirectory.appending(path: "BrowserCheck", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let url = folder.appending(path: "fixed-edges.html")
+                let html = """
+                    <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+                    <title>Fixed viewport fixture</title><style>
+                    body{margin:0;min-height:180vh;background:#f8f8fb;color:#111;font:20px -apple-system}
+                    header,footer{position:fixed;left:0;right:0;height:52px;display:grid;place-items:center}
+                    header{top:0;background:#ffe375} footer{bottom:0;background:#c8f1dc} main{padding:80px 24px}
+                    button{color:#111;font:inherit;background:transparent;border:0;padding:8px}
+                    </style></head>
+                    <body><header><button>Site header control</button></header>
+                    <main><h1>Fixed viewport fixture</h1><p>Long content scrolls between the fixed bars.</p></main>
+                    <footer><button onclick="this.textContent='Site footer activated'">Site footer control</button></footer></body></html>
+                    """
+                try html.write(to: url, atomically: true, encoding: .utf8)
+                vault.tabStrip[0].pageURL = url
+                vault.tabStrip[0].pageTitle = "Fixed viewport fixture"
+            } catch { vault.bannerText = "Could not load the fixed viewport fixture." }
+        }
+        #endif
         if vault.launchScenario == "page-scroll" {
             let fixtureCacheDir = URL.cachesDirectory.appending(path: "BrowserCheck", directoryHint: .isDirectory)
             do {

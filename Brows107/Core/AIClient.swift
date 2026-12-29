@@ -243,7 +243,7 @@ actor AIClient: AIService {
     // Builds a v3 request authorised by the short-lived client-session token.
     private func buildV3Request(path: [String], vaultLink: APIVault, accessToken: String) throws -> URLRequest {
         try vaultLink.verifyVaultFields()
-        var linkURL = try v3Endpoint(path: path, vaultLink: vaultLink)
+        let linkURL = try v3Endpoint(path: path, vaultLink: vaultLink)
         guard var queryParts = URLComponents(url: linkURL, resolvingAgainstBaseURL: false) else { throw APIError.misconfigured }
         let language = Self.supportedLocale(from: Locale.preferredLanguages.first)
         queryParts.queryItems = [URLQueryItem(name: "locale", value: language)]

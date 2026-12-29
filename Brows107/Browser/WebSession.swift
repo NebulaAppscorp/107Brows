@@ -27,6 +27,8 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     var findMatchCount = 0
     /// True when the loaded page’s own background is light, so the status-bar icons stay readable on it.
     var pageUsesLightBackground = false
+    /// Actual background color under the status bar and bottom browser chrome.
+    var pageTopBackgroundColor: UIColor?
     @ObservationIgnored var vaultRef: BrowserStore?
     @ObservationIgnored private var pageSurfaces: [UUID: WKWebView] = [:]
     @ObservationIgnored private var focusedTabKey: UUID?
@@ -35,6 +37,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     @ObservationIgnored private var lastTopColorCapture: CFAbsoluteTime = 0
     @ObservationIgnored private var findRevision = 0
     @ObservationIgnored private var findSavedKeyboardDismissMode: UIScrollView.KeyboardDismissMode?
+    @ObservationIgnored private let selectedTextSpeech = NativeSpeechPlayer()
 
     var liveWebView: WKWebView? { focusedTabKey.flatMap { pageSurfaces[$0] } }
 
@@ -58,19 +61,20 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         webConfig.userContentController.add(self, name: "browsProtection")
         let hostName = BrowsWebView(frame: .zero, configuration: webConfig)
         hostName.allowsExplain = { [weak self] in self?.vaultRef?.incognito != true }
+        hostName.listenHandler = { [weak self] in self?.listenToSelection() }
         hostName.explainHandler = { [weak self] in self?.queueExplainFromSelection() }
         hostName.lookUpHandler = { [weak self] in self?.queueLookupFromSelection() }
         hostName.navigationDelegate = self
         hostName.uiDelegate = self
         hostName.scrollView.delegate = self
         hostName.scrollView.contentInsetAdjustmentBehavior = .never
-        syncTopScrollInsets(for: hostName)
         hostName.isOpaque = false
         hostName.backgroundColor = .clear
         hostName.tintColor = UIColor(Palette.brandInk)
         hostName.scrollView.backgroundColor = .clear
         hostName.scrollView.isDirectionalLockEnabled = true
         hideScrollEdges(hostName.scrollView)
+        syncTopScrollInsets(for: hostName)
         hostName.allowsBackForwardNavigationGestures = false
         hostName.isInspectable = false
         isScrolled = false
@@ -92,6 +96,12 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     func stepHistoryBack() {
         guard let hostName = liveWebView, hostName.canGoBack else { return }
         hostName.goBack()
+        refreshNavigationState(from: hostName)
+    }
+
+    func stepHistoryForward() {
+        guard let hostName = liveWebView, hostName.canGoForward else { return }
+        hostName.goForward()
         refreshNavigationState(from: hostName)
     }
 
@@ -173,6 +183,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         navPending = true
+        selectedTextSpeech.stop()
         if vaultRef?.launchScenario.flatMap(PageLoadError.sampleFailure) == nil {
             pageError = nil
         }
@@ -180,6 +191,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         readerActive = false
         (webView as? BrowsWebView)?.sampledPageColor = nil
         pageUsesLightBackground = false
+        pageTopBackgroundColor = nil
         if vaultRef?.launchScenario == nil { vaultRef?.blockedTally = 0 }
     }
 
@@ -239,25 +251,11 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         }
     }
 
-    // captures tab preview
-    private func captureTabPreview(for webView: WKWebView, tabID: UUID? = nil) {
-        let id = tabID ?? focusedTabKey
-        guard let id, webView.url != nil else { return }  
-        let snapshotConfig = WKSnapshotConfiguration()
-        snapshotConfig.snapshotWidth = NSNumber(value: 480)
-        webView.takeSnapshot(with: snapshotConfig) { image, _ in
-            guard let image else { return }
-            Task {
-                TabPreviewStore.singleton.storeThumb(image, for: id)
-            }
-        }
-    }
-
     private func scrollSafeTop(for webView: WKWebView) -> CGFloat {
         webView.window?.safeAreaInsets.top ?? 0
     }
 
-    /// Top inset stays on for the life of the scroll view. Resting offset is `-inset` (content below the island); scrolling increases offset so the page can reach the physical top. Offset is shifted only when the inset value itself changes, so back/forward restoration is left alone.
+    /// Keep a resting inset below the island; scrolling lets the page reach the physical screen edge.
     func syncTopScrollInsets(for webView: WKWebView) {
         let scroll = webView.scrollView
         let bottomChrome: CGFloat = 96
@@ -276,6 +274,20 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         UIView.performWithoutAnimation {
             scroll.contentInset.top = safeTop
             scroll.contentOffset.y -= delta
+        }
+    }
+
+    // captures tab preview
+    private func captureTabPreview(for webView: WKWebView, tabID: UUID? = nil) {
+        let id = tabID ?? focusedTabKey
+        guard let id, webView.url != nil else { return }
+        let snapshotConfig = WKSnapshotConfiguration()
+        snapshotConfig.snapshotWidth = NSNumber(value: 480)
+        webView.takeSnapshot(with: snapshotConfig) { image, _ in
+            guard let image else { return }
+            Task {
+                TabPreviewStore.singleton.storeThumb(image, for: id)
+            }
         }
     }
 
@@ -313,6 +325,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             else { return }
             guard webView == liveWebView else { return }
             (webView as? BrowsWebView)?.sampledPageColor = color
+            pageTopBackgroundColor = color
             webView.underPageBackgroundColor = color
             webView.scrollView.backgroundColor = color
             pageUsesLightBackground = UIColorProbe.isLightBackground(color)
@@ -423,6 +436,17 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
             vaultRef.quotedSpan = selection
             vaultRef.pageAssistKind = "Explain"
             vaultRef.modalLane = .ai
+        }
+    }
+
+    func listenToSelection() {
+        guard let liveWebView else { return }
+        let hostName = liveWebView
+        Task {
+            let selection = await selectedText(in: hostName)
+            guard !selection.isEmpty else { return }
+            selectedTextSpeech.stop()
+            selectedTextSpeech.toggle(selection)
         }
     }
 

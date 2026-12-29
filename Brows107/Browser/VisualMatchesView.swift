@@ -214,7 +214,7 @@ struct VisualMatchesView: View {
                                             uiColor: UIColor {
                                                 $0.userInterfaceStyle == .dark
                                                     ? .secondarySystemBackground
-                                                    : UIColor(red: 242 / 255, green: 245 / 255, blue: 243 / 255, alpha: 1)
+                                                    : UIColor(red: 244 / 255, green: 247 / 255, blue: 251 / 255, alpha: 1)
                                             }), in: Capsule())
                             }
                         }.padding(.horizontal, 16)

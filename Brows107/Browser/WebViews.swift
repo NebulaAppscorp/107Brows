@@ -20,21 +20,20 @@ struct WebPageView: UIViewRepresentable {
         box.attach(webSession.hostedWebView(for: tab))
         return box
     }
+
     func updateUIView(_ box: PageBleedBox, context: Context) {
         box.webSessionRef = webSession
         box.attach(webSession.hostedWebView(for: tab))
     }
 }
 
-/// Full-bleed web view. Top `contentInset` stays constant: rest sits below the island, scroll reaches the screen edge.  
+/// Full-bleed web view. The initial content inset starts below the island; scrolling can reach the screen edge.
 final class PageBleedBox: UIView {
     weak var webSessionRef: WebSession?
     private weak var webLane: WKWebView?
     private var observed: WKWebView?
     private var didUnclip = false
 
-
-    // attach
     func attach(_ hostName: WKWebView) {
         let replaced = webLane !== hostName
         if replaced {
@@ -47,7 +46,7 @@ final class PageBleedBox: UIView {
         if observed !== hostName {
             observed?.removeObserver(self, forKeyPath: "underPageBackgroundColor")
             hostName.addObserver(self, forKeyPath: "underPageBackgroundColor", options: [.new], context: nil)
-            self.observed = hostName
+            observed = hostName
         }
         clipsToBounds = false
         if replaced { setNeedsLayout() }
@@ -56,8 +55,8 @@ final class PageBleedBox: UIView {
     override func observeValue(
         forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?
     ) {
-        setNeedsLayout()
-    } 
+        Task { @MainActor [weak self] in self?.setNeedsLayout() }
+    }
 
     deinit {
         observed?.removeObserver(self, forKeyPath: "underPageBackgroundColor")
@@ -68,16 +67,15 @@ final class PageBleedBox: UIView {
         backgroundColor = .clear
         clipsToBounds = false
         guard let webLane, let hostWindow = window else { return }
-        unclipToWindowIfNeeded(hostWindow) 
+        unclipToWindowIfNeeded(hostWindow)
         stretchWebLaneToWindow(webLane, hostWindow)
         clearWebLaneChrome(webLane)
         webSessionRef?.syncTopScrollInsets(for: webLane)
     }
 
-    // unclip to window if needed
     private func unclipToWindowIfNeeded(_ hostWindow: UIWindow) {
         guard !didUnclip else { return }
-        self.didUnclip = true
+        didUnclip = true
         var ancestor: UIView? = self
         while let walkView = ancestor, walkView !== hostWindow {
             walkView.clipsToBounds = false
@@ -88,12 +86,9 @@ final class PageBleedBox: UIView {
 
     private func stretchWebLaneToWindow(_ webLane: WKWebView, _ hostWindow: UIWindow) {
         let target = convert(hostWindow.bounds, from: hostWindow)
-        if !webLane.frame.almostEqual(to: target) {
-            webLane.frame = target
-        }
+        if !webLane.frame.almostEqual(to: target) { webLane.frame = target }
     }
 
-    // clears web lane chrome
     private func clearWebLaneChrome(_ webLane: WKWebView) {
         if webLane.insetsLayoutMarginsFromSafeArea { webLane.insetsLayoutMarginsFromSafeArea = false }
         let scroll = webLane.scrollView
@@ -109,6 +104,7 @@ final class PageBleedBox: UIView {
 
 /// Text selection menu. Explain stays third, after Copy and Look Up.
 final class BrowsWebView: WKWebView {
+    var listenHandler: (() -> Void)?
     var explainHandler: (() -> Void)?
     var lookUpHandler: (() -> Void)?
     var allowsExplain: (() -> Bool)?
@@ -118,6 +114,9 @@ final class BrowsWebView: WKWebView {
         super.buildMenu(with: builder)
         guard builder.system == .context else { return }
         let canExplain = allowsExplain?() != false
+        let listen = UIAction(title: String(localized: "Listen"), image: UIImage(systemName: "speaker.wave.2")) { [weak self] _ in
+            self?.listenHandler?()
+        }
         let lookUp = UIAction(title: "Look Up", image: UIImage(systemName: "magnifyingglass")) { [weak self] _ in
             self?.lookUpHandler?()
         }
@@ -139,8 +138,10 @@ final class BrowsWebView: WKWebView {
         if canExplain { customActions.append(explain) }
         let customActionMenu = UIMenu(options: .displayInline, children: customActions)
         if builder.menu(for: .standardEdit) != nil {
+            builder.insertChild(UIMenu(options: .displayInline, children: [listen]), atStartOfMenu: .standardEdit)
             builder.insertChild(customActionMenu, atEndOfMenu: .standardEdit)
         } else if builder.menu(for: .root) != nil {
+            builder.insertChild(UIMenu(options: .displayInline, children: [listen]), atStartOfMenu: .root)
             builder.insertChild(customActionMenu, atEndOfMenu: .root)
         }
     }
@@ -172,7 +173,7 @@ final class BrowsWebView: WKWebView {
     }
 }
 
-/// Status-bar icons follow the page color, not the device theme, so a light site stays readable in a dark app.
+/// Status-bar icons follow the browser canvas above the bounded page.
 struct PageStatusBar: UIViewControllerRepresentable {
     var lightBackground: Bool
 

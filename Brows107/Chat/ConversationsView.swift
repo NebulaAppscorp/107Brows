@@ -136,6 +136,7 @@ extension ConversationsView {
                 ) {
                     Button {
                         vault.activeThreadKey = chat.id
+                        vault.savedThreadOpenRevision += 1
                         vault.chromePane = 1
                         dismissSheet()
                     } label: {
@@ -174,7 +175,7 @@ enum ChatsColors {
     static let canvasView = Color(
         uiColor: UIColor {
             $0.userInterfaceStyle == .dark
-                ? .systemBackground : UIColor(red: 242 / 255, green: 245 / 255, blue: 243 / 255, alpha: 1)
+                ? .systemBackground : UIColor(red: 244 / 255, green: 247 / 255, blue: 251 / 255, alpha: 1)
         })
     static let card = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .secondarySystemBackground : .white })
     static let separator = Color(

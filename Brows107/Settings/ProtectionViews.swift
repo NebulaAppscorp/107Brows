@@ -135,7 +135,7 @@ struct ProtectionView: View {
         // background goes behind everything
         .background(
             LinearGradient(
-                colors: [Palette.brandInk, Palette.rgb(0x00B37A)], startPoint: UnitPoint(x: 0.076, y: -0.305),
+                colors: [Palette.brandInk, Palette.rgb(0x2894FF)], startPoint: UnitPoint(x: 0.076, y: -0.305),
                 endPoint: UnitPoint(x: 0.698, y: 0.876)), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 }
@@ -171,8 +171,8 @@ extension ProtectionView {
         .frame(height: 96)
         // background goes behind everything
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .shadow(color: Palette.rgb(0x001A12).opacity(0.13), radius: 4, y: 2)
-        .shadow(color: Palette.rgb(0x001A12).opacity(0.03), radius: 10, y: 4)
+        .shadow(color: Palette.rgb(0x000F0A).opacity(0.13), radius: 4, y: 2)
+        .shadow(color: Palette.rgb(0x000F0A).opacity(0.03), radius: 10, y: 4)
     }
 
     private var protectionHeadline: String {

@@ -293,39 +293,65 @@ struct PrimaryButton: View {
     // heading text
     let headingText: LocalizedStringKey
     var enabled = true
+    var tintColor: Color = Palette.brandInk
+    var solidColor: Color? = nil
     let action: () -> Void
     @Environment(\.colorScheme) private var interfaceScheme
 
-    init(_ headingText: LocalizedStringKey, enabled: Bool = true, action: @escaping () -> Void) {
+    init(
+        _ headingText: LocalizedStringKey,
+        enabled: Bool = true,
+        tintColor: Color = Palette.brandInk,
+        solidColor: Color? = nil,
+        action: @escaping () -> Void
+    ) {
         self.headingText = headingText
         self.enabled = enabled
+        self.tintColor = tintColor
+        self.solidColor = solidColor
         self.action = action
     }
 
+    @ViewBuilder
     var body: some View {
-        Button {
-            guard enabled else { return }
-            action()
-        } label: {
-            Text(headingText).font(.ui(17, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 26)
-        }
-        .browsGlassProminentButtonStyle()
-        .tint(Palette.brandInk)
-        .controlSize(.large)
-        .overlay {
-            RoundedRectangle(cornerRadius: 100, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: interfaceScheme == .dark
-                            ? [Color.white.opacity(0.18), Color.white.opacity(0.02)]
-                            : [Color.white.opacity(0.45), Color.white.opacity(0.05)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 0.8
-                )
-                .padding(0.5)
-                .allowsHitTesting(false)
+        if let solidColor {
+            Button {
+                guard enabled else { return }
+                action()
+            } label: {
+                Text(headingText)
+                    .font(.ui(17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .background(solidColor, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        } else {
+            Button {
+                guard enabled else { return }
+                action()
+            } label: {
+                Text(headingText).font(.ui(17, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 26)
+            }
+            .browsGlassProminentButtonStyle()
+            .tint(tintColor)
+            .controlSize(.large)
+            .overlay {
+                RoundedRectangle(cornerRadius: 100, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: interfaceScheme == .dark
+                                ? [Color.white.opacity(0.18), Color.white.opacity(0.02)]
+                                : [Color.white.opacity(0.45), Color.white.opacity(0.05)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.8
+                    )
+                    .padding(0.5)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }

@@ -243,8 +243,8 @@ extension TabsView {
                     TabPreviewCard(browserTab: browserTab, index: index, gradients: placeholderGradients)
                         .frame(width: tabCardWidth, height: tabThumbHeight)
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        .shadow(color: Palette.rgb(0x001A12).opacity(0.1), radius: 10, y: 3)
-                        .shadow(color: Palette.rgb(0x001A12).opacity(0.06), radius: 26, y: 12)
+                        .shadow(color: Palette.rgb(0x000F0A).opacity(0.1), radius: 10, y: 3)
+                        .shadow(color: Palette.rgb(0x000F0A).opacity(0.06), radius: 26, y: 12)
                 }
                 .buttonStyle(.plain)
                 tabCloseButton { vault.closeTabByID(browserTab.id) }

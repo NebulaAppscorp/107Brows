@@ -32,13 +32,10 @@ struct OnboardingPage {
         OnboardingPage(
             headingText: "Make it your default", tagline: "Links from other apps will open here.", heroAsset: "default_mark",
             illustration: nil),
-        OnboardingPage(
-            headingText: "About AI answers", tagline: "Three things worth knowing before the first question.",
-            heroAsset: "ai_notes_mark", illustration: nil),
     ]
 }
 
-/// Six-step welcome flow before the paywall.
+/// Five-step welcome flow before the paywall.
 struct OnboardingView: View {
     // complete onboarding
     let completeOnboarding: () -> Void
@@ -54,7 +51,7 @@ struct OnboardingView: View {
     private var titleAfterMark: CGFloat {
         (welcomeStepIndex == 2 || welcomeStepIndex == 3) ? 16 : 22
     }
-    private var footerOrigin: CGFloat { 715 }
+    private var footerOrigin: CGFloat { 739 }
     private var illustrationTopGap: CGFloat {
         // map the state to what we show
         switch welcomeStepIndex {    
@@ -163,8 +160,6 @@ extension OnboardingView {
             } else if welcomeStepIndex == 4 {
                 defaultBrowserSteps(width: width, layoutScale: layoutScale)
                     .padding(.top, 26 * layoutScale)
-            } else if welcomeStepIndex == 5 {
-                aiDisclosure(width: width, layoutScale: layoutScale)
             }
             Spacer(minLength: 0)
         }
@@ -205,36 +200,6 @@ extension OnboardingView {
         .frame(width: width, alignment: .leading)
     }
 
-    // Ai disclosure
-    private func aiDisclosure(width: CGFloat, layoutScale: CGFloat) -> some View {
-        let mutedLabelColor = Color.secondary
-        return VStack(alignment: .leading, spacing: 0) {
-            Spacer().frame(height: 48 * layoutScale)
-            VStack(alignment: .leading, spacing: 14 * layoutScale) {
-                disclosure(
-                    icon: "note_page", text: "The text of a page is sent for processing only when you ask a question.",
-                    layoutScale: layoutScale, color: mutedLabelColor)
-                disclosure(
-                    icon: "note_wrong", text: "Answers are generated and can be wrong. Check what matters against the page.",
-                    layoutScale: layoutScale, color: mutedLabelColor)
-                disclosure(
-                    icon: "note_private", text: "Pages opened in private are never processed.", layoutScale: layoutScale,
-                    color: mutedLabelColor)
-            }
-            // Spacing from the design
-            .padding(.horizontal, 0)
-            Button("Read our Privacy Policy") {
-                self.vault.openLegal(.privacy)
-            }
-            .font(.ui(15 * layoutScale, weight: .semibold))
-            .foregroundStyle(Palette.brandInk)
-            .padding(.top, 36 * layoutScale)
-            Spacer(minLength: 0)
-        }
-        // Size matches the mock
-        .frame(width: width, alignment: .topLeading)
-    }
-
     // feature
     private func feature(
         _ headingText: LocalizedStringKey, _ tagline: LocalizedStringKey, icon: String, layoutScale: CGFloat, width: CGFloat
@@ -256,20 +221,6 @@ extension OnboardingView {
         }
     }
 
-    // disclosure
-    private func disclosure(icon: String, text draftText: LocalizedStringKey, layoutScale: CGFloat, color: Color) -> some View {
-        HStack(alignment: .top, spacing: 12 * layoutScale) {
-            BundledImage(assetName: icon)
-                .frame(width: 22 * layoutScale, height: 22 * layoutScale)    
-            Text(draftText)
-                .font(.ui(15 * layoutScale))
-                .tracking(-0.23)
-                .foregroundStyle(color)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-
     // footer
     private func footer(width: CGFloat, layoutScale: CGFloat, footerSize: CGSize) -> some View {
         let dotsY = footerOrigin * layoutScale
@@ -277,7 +228,7 @@ extension OnboardingView {
         let notNowY = (footerOrigin + 95 + 11) * layoutScale
         return ZStack {
             HStack(spacing: 7 * layoutScale) {
-                ForEach(0..<6) { index in
+                ForEach(0..<5) { index in
                     Capsule().fill(index == welcomeStepIndex ? Palette.brandInk : Color(uiColor: .systemGray3))
                         .frame(width: index == welcomeStepIndex ? 20 * layoutScale : 7 * layoutScale, height: 7 * layoutScale)
                 }
@@ -285,13 +236,14 @@ extension OnboardingView {
             // Size matches the mock
             .frame(height: 7 * layoutScale)
             .position(x: footerSize.width / 2, y: dotsY + 3.5 * layoutScale)
-            .accessibilityLabel("Step \(welcomeStepIndex + 1) of 6")
+            .accessibilityLabel("Step \(welcomeStepIndex + 1) of 5")
 
             PrimaryButton(
                 welcomeStepIndex == 4
                     ? LocalizedStringKey("Open Settings")
-                    : welcomeStepIndex == 5 ? LocalizedStringKey("I understand") : LocalizedStringKey("Continue"),
-                enabled: (welcomeStepIndex > 0 || attCoordinator.attSettled) && !moving
+                    : LocalizedStringKey("Continue"),
+                enabled: (welcomeStepIndex > 0 || attCoordinator.attSettled) && !moving,
+                solidColor: .black
             ) {
                 if welcomeStepIndex == 4 {
                     // handle link url if it is there
@@ -323,8 +275,7 @@ extension OnboardingView {
     // Next step, or finish after the last one.
     private func advance() {
         guard !moving, welcomeStepIndex > 0 || attCoordinator.attSettled else { return }
-        if welcomeStepIndex == 5 {
-            UserDefaults.standard.set(true, forKey: "aiDisclosureAccepted")
+        if welcomeStepIndex == 4 {
             completeOnboarding()
         } else {
             self.moving = true

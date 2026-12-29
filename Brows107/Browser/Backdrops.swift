@@ -13,9 +13,9 @@ import UIKit
 struct ChatHomeBackdrop: View {
     @Environment(\.colorScheme) private var interfaceScheme
     private let washBlobs: [(x: CGFloat, y: CGFloat, stageWidth: CGFloat, h: CGFloat, color: Color, blur: CGFloat)] = [
-        (132, -130, 400, 330, Palette.rgb(0x1FB6A6), 140),
+        (132, -130, 400, 330, Palette.rgb(0x00B8F5), 140),
         (-118, -160, 360, 300, Palette.brandInk, 150),
-        (-48, -90, 440, 280, Palette.rgb(0x00B37A), 140),
+        (-48, -90, 440, 280, Palette.rgb(0x2894FF), 140),
         (122, 40, 400, 250, Palette.brandWash, 130),
     ]
     private var k: CGFloat { 0.42 }
@@ -96,7 +96,30 @@ struct TopGlowBackdrop: View {
         GeometryReader { geo in
             let width = max(geo.size.width, 1)
             let height = max(geo.size.height, 1)
-            if let uiImage = rasterBitmap {
+            if assetName == AssetCatalog.topGlow {
+                ZStack(alignment: .top) {
+                    Color.white
+                    LinearGradient(
+                        stops: [
+                            .init(color: Palette.rgb(0x0066FF), location: 0),
+                            .init(color: Palette.rgb(0xAED3FA), location: 0.3),
+                            .init(color: Color.white, location: 0.62),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: height * 0.68)
+                    RadialGradient(
+                        colors: [Palette.rgb(0x0066FF).opacity(0.32), .clear],
+                        center: .topTrailing,
+                        startRadius: 4,
+                        endRadius: width * 0.8
+                    )
+                    .frame(height: height * 0.46)
+                }
+                .frame(width: width, height: height, alignment: .top)
+                .clipped()
+            } else if let uiImage = rasterBitmap {
                 Image(uiImage: uiImage)
                     .resizable()
                     .interpolation(.medium)
@@ -110,6 +133,10 @@ struct TopGlowBackdrop: View {
         }
         .task(id: assetName) {
             let node = assetName
+            guard node != AssetCatalog.topGlow else {
+                rasterBitmap = nil
+                return
+            }
             let image = await Task.detached(priority: .utility) {
                 RasterImageBox(image: BackdropCache.uiImage(assetName: node))
             }.value.image

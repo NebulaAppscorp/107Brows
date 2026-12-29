@@ -114,7 +114,7 @@ enum APIKeyVault {
     }
 
     static func writeToKeychain(_ vaultRecord: APIVault) throws {
-        var vaultRecord = vaultRecord.pinningShippingAppID() 
+        let vaultRecord = vaultRecord.pinningShippingAppID()
         try vaultRecord.verifyVaultFields()
         let itemAttributes: [String: Any] = [
             kSecValueData as String: try JSONEncoder().encode(vaultRecord),
@@ -156,7 +156,7 @@ enum APIKeyVault {
 
     // pin shipping app id
     static func pinShippingAppID() {
-        if var storedVault = try? readFromKeychain() {
+        if let storedVault = try? readFromKeychain() {
             let pinnedVault = storedVault.pinningShippingAppID()
             if pinnedVault.resolvedAppID() != storedVault.resolvedAppID() {
                 try? writeToKeychain(pinnedVault)

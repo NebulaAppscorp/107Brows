@@ -32,6 +32,7 @@ import UIKit
     var pageAssistKind = "Summary"
     var quotedSpan: String?
     var activeThreadKey: UUID?
+    var savedThreadOpenRevision = 0
     var assistantBusy = false
     var attachedPhoto: UIImage?
     var bannerText: String?

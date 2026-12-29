@@ -71,7 +71,7 @@
 		<key>UIColorName</key>
 		<string>launch_canvas</string>
 		<key>UIImageName</key>
-		<string>launch_glyph</string>
+		<string>launch_app_icon</string>
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<false/>
 	</dict>

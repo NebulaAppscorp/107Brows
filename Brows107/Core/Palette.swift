@@ -22,15 +22,15 @@ enum Palette {
     static let brandInk = Color(
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 39 / 255, green: 200 / 255, blue: 141 / 255, alpha: 1)
-                : UIColor(red: 0, green: 135 / 255, blue: 90 / 255, alpha: 1)
+                ? UIColor(red: 77 / 255, green: 155 / 255, blue: 1, alpha: 1)
+                : UIColor(red: 0, green: 102 / 255, blue: 1, alpha: 1)
         })
     // current brand wash
     static let brandWash = Color(
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(red: 20 / 255, green: 72 / 255, blue: 56 / 255, alpha: 1)
-                : UIColor(red: 230 / 255, green: 245 / 255, blue: 239 / 255, alpha: 1)
+                ? UIColor(red: 16 / 255, green: 43 / 255, blue: 79 / 255, alpha: 1)
+                : UIColor(red: 230 / 255, green: 241 / 255, blue: 1, alpha: 1)
         })
     // visitor ink
     static let visitorInk = Color(
@@ -52,21 +52,21 @@ extension Palette {
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? .secondarySystemBackground
-                : UIColor(red: 242 / 255, green: 245 / 255, blue: 243 / 255, alpha: 1)
+                : UIColor(red: 244 / 255, green: 247 / 255, blue: 251 / 255, alpha: 1)
         })
     // paywall unselected stroke
     static let paywallUnselectedStroke = Color(
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? .separator
-                : UIColor(red: 214 / 255, green: 226 / 255, blue: 220 / 255, alpha: 1)
+                : UIColor(red: 217 / 255, green: 227 / 255, blue: 239 / 255, alpha: 1)
         })
     // used for chrome track  
     static let chromeTrack = Color(
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor.tertiarySystemFill
-                : UIColor(red: 239 / 255, green: 245 / 255, blue: 242 / 255, alpha: 0.5)
+                : UIColor(red: 238 / 255, green: 244 / 255, blue: 252 / 255, alpha: 0.5)
         })
     // dynamic: toolbar fade
     static let toolbarFade = Color(
@@ -80,7 +80,7 @@ extension Palette {
         uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(red: 28 / 255, green: 30 / 255, blue: 29 / 255, alpha: 1)
-                : UIColor(red: 242 / 255, green: 245 / 255, blue: 243 / 255, alpha: 1)
+                : UIColor(red: 244 / 255, green: 247 / 255, blue: 251 / 255, alpha: 1)
         })
     // dynamic: muted label
     static let mutedLabel = Color(uiColor: .secondaryLabel)

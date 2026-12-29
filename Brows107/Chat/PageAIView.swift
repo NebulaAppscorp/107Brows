@@ -153,9 +153,10 @@ struct PageAIView: View {
                 dismissSheet()
             } label: {
                 Image(systemName: "checkmark").font(.ui(u(19), weight: .semibold)).foregroundStyle(.white).frame(
-                    width: u(32), height: u(32))
+                    width: 44, height: 44)
+                    .contentShape(Circle())
             }
-            .browsGlassProminentButtonStyle().buttonBorderShape(.circle).tint(Palette.brandInk).accessibilityLabel("Done")
+            .browsGlassProminentButtonStyle().buttonBorderShape(.circle).tint(Palette.brandInk).accessibilityLabel("Done").accessibilityIdentifier("pageAI.done")
             .padding(.trailing, -u(5.6))
         }.padding(.horizontal, sheetDetent == Self.shortDetent ? u(18) : 20).frame(
             height: sheetDetent == Self.shortDetent ? u(50) : 64, alignment: .top)
@@ -304,13 +305,25 @@ extension PageAIView {
                         assistStage == .stopped
                             ? "You stopped before the answer finished." : "Check your connection and try again."
                     )).font(.ui(15)).foregroundStyle(Color(uiColor: .secondaryLabel))
-                    Button(
-                        assistStage == .stopped ? String(localized: "Start over") : String(localized: "Try again")
-                    ) { runPageAIAction("Summarize this page") }
-                        .browsGlassProminentButtonStyle().tint(Palette.brandInk)
+                    recoveryButton(assistStage == .stopped ? "Start over" : "Try again") {
+                        runPageAIAction("Summarize this page")
+                    }
                 }.padding(.top, 6) 
             }
         }.padding(.top, 14)
+    }
+
+    private func recoveryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.ui(16, weight: .semibold))
+                .padding(.horizontal, 18)
+                .frame(minWidth: 112, minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .browsGlassProminentButtonStyle()
+        .tint(Palette.brandInk)
+        .accessibilityIdentifier("pageAI.retry")
     }
 
     /// Answer error state.
@@ -337,13 +350,7 @@ extension PageAIView {
                 // Fixed size from the design
                 .frame(maxWidth: u(290))
             Color.clear.frame(height: u(18))
-            Button("Try again", action: retryAfterAnswerError)
-                .font(.ui(u(17), weight: .semibold))
-                .foregroundStyle(.white)
-                // fixed size from the design
-                .frame(width: u(180), height: u(46))
-                // background goes behind everything
-                .background(Palette.brandInk, in: Capsule())
+            recoveryButton("Try again", action: retryAfterAnswerError)
         }
         // fixed size from the design
         .frame(maxWidth: .infinity)
@@ -425,8 +432,8 @@ extension PageAIView {
             Text(LocalizedStringKey(t)).font(.ui(17, weight: .semibold)).foregroundStyle(.primary)
             Text(LocalizedStringKey(d)).font(.ui(15)).foregroundStyle(Color(uiColor: .secondaryLabel)).multilineTextAlignment(.center)
             if retry {
-                Button("Try again") { assistStage = .panel }.browsGlassProminentButtonStyle().tint(Palette.brandInk).padding(
-                    .top, 6)
+                recoveryButton("Try again") { assistStage = .panel }
+                    .padding(.top, 6)
             }
         }.frame(maxWidth: .infinity).padding(.vertical, 40)
     }    
@@ -687,17 +694,17 @@ private enum PageAIColors {
     static let panelFill = Color(
         uiColor: UIColor {
             $0.userInterfaceStyle == .dark
-                ? .secondarySystemBackground : UIColor(red: 223 / 255, green: 223 / 255, blue: 223 / 255, alpha: 1)
+                ? .secondarySystemBackground : UIColor(red: 245 / 255, green: 245 / 255, blue: 245 / 255, alpha: 1)
         })
     // keeps chip soft
     static let chipSoft = Color(
         uiColor: UIColor {
             $0.userInterfaceStyle == .dark
-                ? UIColor(Palette.brandWash) : UIColor(red: 231 / 255, green: 239 / 255, blue: 235 / 255, alpha: 1)
+                ? UIColor(Palette.brandWash) : UIColor(red: 229 / 255, green: 243 / 255, blue: 1, alpha: 1)
         })
     static let actionFill = Color(
         uiColor: UIColor {
             $0.userInterfaceStyle == .dark
-                ? .secondarySystemFill : UIColor(red: 242 / 255, green: 245 / 255, blue: 243 / 255, alpha: 1)
+                ? .secondarySystemFill : UIColor(red: 243 / 255, green: 245 / 255, blue: 249 / 255, alpha: 1)
         })
 }

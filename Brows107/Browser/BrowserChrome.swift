@@ -16,6 +16,7 @@ struct NativeAddressField: UIViewRepresentable {
     var isDark = false
     /// While the site panel is up the pill shows the protection shield instead of the magnifier.
     var showsShield = false
+    var usesOpaqueFill = false
     let activate: () -> Void
     func makeUIView(context: Context) -> UIButton {
         let addressControl = UIButton(type: .system)
@@ -29,6 +30,12 @@ struct NativeAddressField: UIViewRepresentable {
         context.coordinator.activate = activate
         var buttonChrome: UIButton.Configuration = {
             if #available(iOS 26.0, *) {
+                if usesOpaqueFill {
+                    var solid = UIButton.Configuration.plain()
+                    solid.background.backgroundColor = .clear
+                    solid.background.cornerRadius = 24
+                    return solid
+                }
                 if isDark {
                     return UIButton.Configuration.plain()
                 }
@@ -69,7 +76,9 @@ struct NativeAddressField: UIViewRepresentable {
                 ? UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 0.6)
                 : UIColor(red: 26 / 255, green: 26 / 255, blue: 26 / 255, alpha: 1)
         }
-        buttonChrome.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
+        buttonChrome.contentInsets = usesOpaqueFill
+            ? NSDirectionalEdgeInsets(top: 8, leading: 3, bottom: 8, trailing: 5)
+            : NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
         buttonChrome.cornerStyle = .capsule
         buttonChrome.titleLineBreakMode = .byTruncatingMiddle
         buttonChrome.showsActivityIndicator = addressSpinner
@@ -143,8 +152,8 @@ struct SurfaceSwitch: View {
         .background {
             Capsule()
                 .fill(isPrivate ? Color.white.opacity(0.14) : Palette.chromeTrack)
-                .shadow(color: Palette.rgb(0x002417).opacity(isPrivate ? 0 : 0.1), radius: 6, y: 2)
-                .shadow(color: Palette.rgb(0x002417).opacity(isPrivate ? 0 : 0.06), radius: 18, y: 8)
+                .shadow(color: Palette.rgb(0x000F0A).opacity(isPrivate ? 0 : 0.1), radius: 6, y: 2)
+                .shadow(color: Palette.rgb(0x000F0A).opacity(isPrivate ? 0 : 0.06), radius: 18, y: 8)
         }
         .offset(x: -1)
         .accessibilityIdentifier("browser.surface")
@@ -303,99 +312,129 @@ struct BrowserTopChrome: View {
     }
 }
 
-/// Back, forward, share, tabs.
+/// Fixed bottom browser controls from the toolbar design.
 struct BrowserBottomBar: View {
     var canStepBack: Bool
-    /// Private home only: bright back chevron.
+    var canStepForward: Bool
     var isPrivate = false
-    var isDark = false
     var addressTitle: String
     var addressSpinner: Bool
-    /// Shield in the address pill while the site panel is open (off by default).
     var showsShield = false
     var showsAI: Bool
+    var showsAdBlock: Bool
     var onBack: () -> Void
+    var onForward: () -> Void
+    var onMenu: () -> Void
     var onAddress: () -> Void
     var onAI: () -> Void
-    var onMenu: () -> Void
-
-
-    private let circle: CGFloat = 48
-
-
-    @ViewBuilder
-    private func bottomCircleControl<Label: View>(action: @escaping () -> Void, @ViewBuilder label: () -> Label) -> some View {
-        if isDark {
-            Button(action: action, label: label)
-                .buttonStyle(.plain)
-                .modifier(DarkBottomGlassModifier(shape: .circle))
-        } else {
-            Button(action: action, label: label)
-                .browsGlassButtonStyle()
-                .buttonBorderShape(.circle)
-                .controlSize(.small)
-        }
-    }
+    var onTabs: () -> Void
+    var onProtection: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            bottomCircleControl(action: onBack) {
-                Image(systemName: "chevron.left")
-                    .font(.ui(isPrivate ? 19 : 17, weight: .semibold))
-                    .foregroundStyle(
-                        isDark ? .white : isPrivate ? Color.white : canStepBack ? Palette.rgb(0x1A1A1A) : Palette.rgb(0xBFBFBF)
-                    )
-                    .frame(width: isDark ? circle : 40, height: isDark ? circle : 40)
-                    .contentShape(Circle())
-            }
-            .frame(width: 50, height: 50)
-            .disabled(!canStepBack && !isPrivate && !isDark)
+        HStack(spacing: 0) {
+            HStack(spacing: 0) {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                        .font(.ui(17, weight: .semibold))
+                        .foregroundStyle(canStepBack ? Color.black : Palette.rgb(0xBFBFBF))
+                        .frame(width: 45, height: 48)
+                        .contentShape(Rectangle())
+                }
+                .disabled(!canStepBack)
+                .accessibilityLabel("Back")
 
-            NativeAddressField(
-                headingText: addressTitle, addressSpinner: addressSpinner, isPrivate: isPrivate, isDark: isDark,
-                showsShield: showsShield, activate: onAddress
-            )
-            .frame(maxWidth: .infinity)
-            .frame(height: 50)
-            .modifier(DarkBottomGlassModifier(shape: .capsule, isEnabled: isDark))
+                Button(action: onForward) {
+                    Image(systemName: "chevron.right")
+                        .font(.ui(17, weight: .semibold))
+                        .foregroundStyle(canStepForward ? Color.black : Palette.rgb(0xBFBFBF))
+                        .frame(width: 45, height: 48)
+                        .contentShape(Rectangle())
+                }
+                .disabled(!canStepForward)
+                .accessibilityLabel("Forward")
+            }
+            .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Capsule())
+            .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+            .frame(width: 90, height: 48)
+
+            Spacer().frame(width: 5)
+
+            HStack(spacing: 0) {
+                Button(action: onMenu) {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.ui(16, weight: .medium))
+                        .foregroundStyle(Color.black)
+                        .frame(width: 34, height: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Menu")
+                .accessibilityIdentifier("browser.menu")
+
+                NativeAddressField(
+                    headingText: addressTitle, addressSpinner: addressSpinner, isPrivate: isPrivate, isDark: false,
+                    showsShield: false, usesOpaqueFill: true, activate: onAddress
+                )
+                .frame(width: 130, height: 48)
+            }
+            .frame(width: 164, height: 50)
+            .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Capsule())
+            .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+
+            Spacer().frame(width: 5)
 
             if showsAI {
-                Button {
-                    onAI()
-                } label: {
+                Button(action: onAI) {
                     Image(systemName: "sparkles")
                         .font(.ui(16, weight: .semibold))
                         .symbolRenderingMode(.monochrome)
                         .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 50, height: 50)
                         .contentShape(Circle())
                 }
-                .browsGlassProminentButtonStyle()
-                .buttonBorderShape(.circle)
-                .controlSize(.small)
-                .frame(width: 50, height: 50)
-                .tint(Palette.brandInk)
+                .buttonStyle(.plain)
+                .background(Palette.rgb(0x0066FF), in: Circle())
+                .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
                 .accessibilityLabel("Ask this page")
                 .accessibilityIdentifier("browser.ai")
             }
 
-            bottomCircleControl(action: onMenu) {
-                Image(systemName: "ellipsis")
-                    .font(.ui(17, weight: .semibold))
-                    .foregroundStyle(isDark ? .white : isPrivate ? Color.white : Palette.rgb(0x1A1A1A))
-                    .frame(width: isDark ? circle : 40, height: isDark ? circle : 40)
-                    .contentShape(Circle()) 
+            Spacer().frame(width: 5)
+
+            Button(action: onTabs) {
+                Image(systemName: "square.on.square")
+                    .font(.ui(17, weight: .medium))
+                    .foregroundStyle(Color.black)
+                    .frame(width: 50, height: 50)
+                    .contentShape(Circle())
             }
-            .frame(width: 50, height: 50)
-            .accessibilityLabel("Menu")
-            .accessibilityIdentifier("browser.menu")
+            .buttonStyle(.plain)
+            .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Circle())
+            .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
+            .accessibilityLabel("Tabs")
+            .accessibilityIdentifier("browser.tabs")
         }
-        .padding(.horizontal, 24)
+        .overlay(alignment: .topTrailing) {
+            if showsAdBlock {
+                Button(action: onProtection) {
+                    Image(systemName: "shield")
+                        .font(.ui(16, weight: .medium))
+                        .foregroundStyle(Palette.brandInk)
+                        .frame(width: 50, height: 50)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Circle())
+                .shadow(color: Color.black.opacity(0.12), radius: 8, y: 3)
+                .accessibilityLabel("Ad blocking")
+                .accessibilityIdentifier("browser.adblock")
+                .offset(x: -16, y: -54)
+            }
+        }
+        .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
-        // background goes behind everything
-        .background(Color.clear)
     }
 }
 

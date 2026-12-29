@@ -13,8 +13,8 @@ struct PaywallView: View {
     let dismissHandler: () -> Void
     // view state
     @State private var purchase = PurchaseStore()
-    @State private var closeVisible = false
-    @State private var closeDelayTask: Task<Void, Never>?
+    @State private var closeVisible = true
+    @State private var gradientMotion = false
     @Environment(BrowserStore.self) private var vault
     @Environment(\.colorScheme) private var interfaceScheme
     private var usesSampleData: Bool { vault.launchScenario != nil }
@@ -27,60 +27,63 @@ struct PaywallView: View {
                     ZStack {
                         Color.clear.frame(width: 44, height: 44)
                         if closeVisible {
-                            IconButton(headingText: "Close", iconName: "xmark", action: dismissHandler)
-                                .foregroundStyle(interfaceScheme == .dark ? Color.white : Color.primary)
-                                .tint(interfaceScheme == .dark ? Color.white : Color.primary)
-                                .frame(width: 44, height: 44)
+                            Button(action: dismissHandler) {
+                                Image(systemName: "xmark")
+                                    .font(.ui(17, weight: .semibold))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Circle())
+                            }
+                                .foregroundStyle(Color.primary)
+                                .buttonStyle(.plain)
+                                .browsGlassCircle()
+                                .accessibilityLabel("Close")
                                 .accessibilityIdentifier("paywall.close")
                                 .transition(.opacity)
+                                .offset(y: 6)
                         }
                     }
                     Spacer()
-                    Button("Restore") { Task { await purchase.restoreEntitlements() } }
-                        .font(.ui(15, weight: .semibold))
+                    Button {
+                        Task { await purchase.restoreEntitlements() }
+                    } label: {
+                        Text("Restore")
+                            .font(.ui(15, weight: .semibold))
+                            .padding(.horizontal, 16)
+                            .frame(width: 104, height: 44)
+                            .contentShape(Capsule())
+                    }
+                        .buttonStyle(.plain)
+                        .browsGlassCapsule()
                         .foregroundStyle(interfaceScheme == .dark ? Color.white : Color.primary)
-                        .browsGlassButtonStyle()
-                        .controlSize(.large)
-                        .tint(interfaceScheme == .dark ? Color.white : Color.primary)
-                        .frame(width: 104, height: 40)
+                        .accessibilityIdentifier("paywall.restore")
                         .disabled(purchase.busy)
+                        .offset(y: 7)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 22)
                 .padding(.top, 6)
                 .frame(height: 56) 
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Ask as much as you want")
-                            .font(.ui(28, weight: .semibold))
+                        Text("Ask anything.\nExplore with AI.")
+                            .font(.ui(30, weight: .semibold))
                             .tracking(0.38)
                             .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        Text("Unlimited answers, unlimited photo search and longer pages.")
+                        Text("Find answers, explore photos and understand pages faster.")
                             .font(.ui(15))
                             .browsExactLineHeight(20)
                             .foregroundStyle(.secondary)
                             .padding(.top, 8)
 
-                        HStack(spacing: 6) {
-                            Image("paywall_stars")
-                                .renderingMode(.original)
-                                .resizable()
-                                .frame(width: 88, height: 14)
-                                .accessibilityHidden(true)
-                            Text("4.8  ·  12k ratings in the App Store")
-                                .font(.ui(12))
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.top, 14)
+                self.perksPanel.padding(.top, 18)
 
-                        self.perksPanel.padding(.top, 24)
-
-                        VStack(spacing: 10) {
+                        VStack(spacing: 8) {
                             paywallPlanTile("yearly", headingText: "Yearly", price: "$119.99")
                             paywallPlanTile("weekly", headingText: "Weekly", price: "$4.99")
                         }
-                        .padding(.top, 28)
+                        .padding(.top, 18)
 
                         VStack(spacing: 8) {
                             HStack(spacing: 8) {
@@ -94,7 +97,7 @@ struct PaywallView: View {
                                     .foregroundStyle(.tertiary)
                             }
                             .frame(maxWidth: .infinity)
-                            .padding(.bottom, 8) 
+                            .padding(.bottom, 0)
 
                             Button {
                                 Task { await purchase.commitPurchase() }
@@ -102,10 +105,13 @@ struct PaywallView: View {
                                 Text(purchase.busy ? "Please wait…" : purchaseCTALabel)
                                     .font(.ui(17, weight: .semibold))
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 20)
-                            }  
-                            .browsGlassProminentButtonStyle()
-                            .tint(Palette.brandInk)
+                                    .padding(.horizontal, 16)
+                                    .frame(minHeight: 52)
+                                    .contentShape(Capsule())
+                            }
+                            .foregroundStyle(.white)
+                            .background(Color.black, in: Capsule())
+                            .buttonStyle(.plain)
                             .controlSize(.large)
                             .disabled(purchase.busy)
                             .accessibilityIdentifier("paywall.purchase")
@@ -122,13 +128,13 @@ struct PaywallView: View {
                             .foregroundStyle(.tertiary)
                             .frame(maxWidth: .infinity)
                             .padding(.horizontal, 16)
-                            .padding(.top, 12)
-                            .padding(.bottom, 8)
+                            .padding(.top, 8)
+                            .padding(.bottom, 4)
                         }
-                        .padding(.top, 32)
+                        .padding(.top, 18)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 24)
                     .frame(maxWidth: 500)
                     .frame(maxWidth: .infinity)
                 }
@@ -138,15 +144,11 @@ struct PaywallView: View {
         // runs every time the view shows up
         .onAppear {
             PaywallLog.paywallPresented(scenario: vault.launchScenario)
-            closeVisible = false
-            closeDelayTask?.cancel()
-            closeDelayTask = Task {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled else { return }
-                withAnimation(.easeOut(duration: 0.2)) { closeVisible = true }
+            closeVisible = true
+            withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
+                gradientMotion = true
             }
         }
-        .onDisappear { closeDelayTask?.cancel() }
         .task { if !usesSampleData { await purchase.fetchProducts() } }
         .onChange(of: purchase.entitlementActive) { _, slot in
             if slot {
@@ -163,6 +165,7 @@ struct PaywallView: View {
         } message: {
             Text(purchase.checkoutNotice ?? "")
         }
+        .preferredColorScheme(.light)
     }
 
     private var purchaseCTALabel: LocalizedStringKey {
@@ -176,42 +179,74 @@ struct PaywallView: View {
     @ViewBuilder
     private var paywallBackdrop: some View {
         if interfaceScheme == .dark {
-            ZStack(alignment: .top) {
+            GeometryReader { geometry in
+                ZStack(alignment: .topLeading) {
                 Color(uiColor: .systemBackground).ignoresSafeArea()
-                LinearGradient(
-                    colors: [Palette.rgb(0x087D57).opacity(0.52), Palette.rgb(0x0A503B).opacity(0.2), .clear],
-                    startPoint: .top,
-                    endPoint: .bottom
+                RadialGradient(
+                    colors: [Palette.rgb(0x126BE8).opacity(0.34), Palette.rgb(0x081629).opacity(0.08), .clear],
+                    center: .topLeading,
+                    startRadius: 12,
+                    endRadius: 380
                 )
-                .frame(height: 520)
-                .frame(maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea()
+                    Circle()
+                        .fill(Palette.rgb(0x168DFF).opacity(0.22))
+                        .frame(width: geometry.size.width * 1.15, height: geometry.size.width * 1.15)
+                        .blur(radius: 72)
+                        .offset(
+                            x: gradientMotion ? geometry.size.width * 0.22 : -geometry.size.width * 0.22,
+                            y: gradientMotion ? -geometry.size.height * 0.08 : geometry.size.height * 0.06
+                        )
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
             }
+            .ignoresSafeArea()
         } else {
-            ArtworkBackdrop(
-                assetName: AssetCatalog.topGlow, useArtwork: vault.prefersLightBackdropArt(systemScheme: interfaceScheme)
-            ) {
-                BrowserHomeBackdrop()
+            GeometryReader { geometry in
+                ZStack(alignment: .topLeading) {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Palette.rgb(0x168DFF), location: 0),
+                            .init(color: Palette.rgb(0xAED3FA), location: 0.26),
+                            .init(color: Color.white, location: 0.58),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    Circle()
+                        .fill(Palette.rgb(0x168DFF).opacity(0.22))
+                        .frame(width: geometry.size.width * 1.15, height: geometry.size.width * 1.15)
+                        .blur(radius: 72)
+                        .offset(
+                            x: gradientMotion ? geometry.size.width * 0.22 : -geometry.size.width * 0.22,
+                            y: gradientMotion ? -geometry.size.height * 0.08 : geometry.size.height * 0.06
+                        )
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
             }
+            .ignoresSafeArea()
         }
     }
 
     // the perks panel block
     private var perksPanel: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            benefitRow("Unlimited answers", "Ask anything, any time — no daily limits.", "text.bubble")
-            benefitRow("Photo search", "Snap a photo to solve, translate or identify.", "camera.viewfinder")
-            benefitRow("Longer pages", "Get detailed answers and long-form texts.", "doc.text")
-            benefitRow("Faster responses", "Priority access, even at peak hours.", "bolt.fill")
+        VStack(alignment: .leading, spacing: 14) {
+            benefitRow("Get AI answers", "Get answers whenever you need them.", "bubble.left.fill")
+            benefitRow("Find it by photo", "Point your camera to identify or explore.", "camera.fill")
+            benefitRow("Understand pages", "Get to the important parts faster.", "doc.text.fill")
+            benefitRow("Wait less", "Get faster responses when it matters.", "bolt.fill")
         }
-        .padding(20)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            (interfaceScheme == .dark ? Color(uiColor: .secondarySystemGroupedBackground) : Color.white),
+            interfaceScheme == .dark ? Color(uiColor: .secondarySystemGroupedBackground) : Color.white,
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
-        .shadow(color: Palette.rgb(0x002417).opacity(0.06), radius: 8, y: 2)
-        .shadow(color: Palette.rgb(0x002417).opacity(0.05), radius: 30, y: 14) 
+        .shadow(color: Color.black.opacity(0.06), radius: 8, y: 2)
+        .shadow(color: Color.black.opacity(0.05), radius: 30, y: 14)
     }
 }
 
@@ -223,7 +258,7 @@ extension PaywallView {
             Image(systemName: iconName)
                 .font(.ui(14))
                 .foregroundStyle(Palette.brandInk)
-                .frame(width: 30, height: 30)
+                .frame(width: 28, height: 28)
                 // background goes behind everything
                 .background(Palette.brandWash, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
@@ -234,7 +269,7 @@ extension PaywallView {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
     }
 
@@ -246,19 +281,32 @@ extension PaywallView {
             self.purchase.pickedPlanID = id
         } label: {
             HStack(spacing: 12) {
-                Circle()
-                    .fill(planActive ? Palette.brandInk : Color(uiColor: .tertiarySystemFill))
-                    .frame(width: 22, height: 22)
+                ZStack {
+                    Circle()
+                        .fill(planActive ? Palette.brandInk : Color(uiColor: .tertiarySystemFill))
+                    if planActive {
+                        Circle().fill(Color.white).frame(width: 8, height: 8)
+                    }
+                }
+                .frame(width: 22, height: 22)
                 Text(headingText)
                     .font(.ui(17, weight: .semibold))
                 Spacer(minLength: 4)
+                if id == "weekly" {
+                    Text("Best value")
+                        .font(.ui(10, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Palette.brandInk, in: Capsule())
+                }
                 Text(usesSampleData ? price : purchase.storeProduct(forPlanID: id)?.displayPrice ?? "—")
                     .font(.ui(17, weight: .semibold))
             }
             .foregroundStyle(.primary)
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 52)
             .background(planActive ? Palette.brandWash : Palette.paywallUnselected, in: RoundedRectangle(cornerRadius: 20))
             .overlay(
                 RoundedRectangle(cornerRadius: 20)

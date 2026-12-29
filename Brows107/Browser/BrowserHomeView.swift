@@ -22,8 +22,8 @@ struct BrowserHomeView: View {
     @Environment(BrowserStore.self) private var vault
     @Environment(\.colorScheme) private var interfaceScheme
     @State private var showPrivateDetails = false
-    /// Hero title sits 130 pt from the physical top of the screen.
-    private static let heroTop: CGFloat = 130
+    /// The home scroll starts below the floating top controls, so only a small inset is needed.
+    private static let heroTop: CGFloat = 8
     @State private var homeScrollMinY: CGFloat = 0
     private let sites: [HomeSite] = [
         HomeSite(headingText: "Wikipedia", domain: "wikipedia.org", icon: AssetCatalog.homeSiteIcon(slug: "wikipedia")),

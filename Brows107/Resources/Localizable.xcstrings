@@ -18,23 +18,6 @@
         }
       }
     },
-    " · Visited 2 hours ago" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · Visited 2 hours ago"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · 2小时前访问"
-          }
-        }
-      }
-    },
     "·" : {
       "localizations" : {
         "en" : {
@@ -333,22 +316,6 @@
         }
       }
     },
-    "4.8  ·  12k ratings in the App Store" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4.8  ·  12k ratings in the App Store"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4.8  ·  App Store 评分 1.2 万"
-          }
-        }
-      }
-    },
     "12" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -457,23 +424,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关于"
-          }
-        }
-      }
-    },
-    "About AI answers" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About AI answers"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关于 AI 回答"
           }
         }
       }
@@ -895,23 +845,6 @@
         }
       }
     },
-    "Answers are generated and can be wrong. Check what matters against the page." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Answers are generated and can be wrong. Check what matters against the page."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回答由 AI 生成，可能有误。重要信息请与原网页核对。"
-          }
-        }
-      }
-    },
     "Appearance" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1058,23 +991,6 @@
         }
       }
     },
-    "Ask anything, any time — no daily limits." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask anything, any time — no daily limits."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随时提问，不受每日次数限制。"
-          }
-        }
-      }
-    },
     "Ask anything, or start from a suggestion below." : {
       "localizations" : {
         "en" : {
@@ -1091,6 +1007,9 @@
         }
       }
     },
+    "Ask anything.\nExplore with AI." : {
+
+    },
     "Ask anything…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1098,22 +1017,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "询问任何问题…"
-          }
-        }
-      }
-    },
-    "Ask as much as you want" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask as much as you want"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "畅享无限提问"
           }
         }
       }
@@ -1185,6 +1088,9 @@
           }
         }
       }
+    },
+    "Best value" : {
+
     },
     "Block ads" : {
       "extractionState" : "stale",
@@ -2817,23 +2723,6 @@
         }
       }
     },
-    "Faster responses" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faster responses"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更快的回答"
-          }
-        }
-      }
-    },
     "Files you download will show up here." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2867,6 +2756,9 @@
           }
         }
       }
+    },
+    "Find answers, explore photos and understand pages faster." : {
+
     },
     "Find info on this page" : {
       "extractionState" : "stale",
@@ -3043,23 +2935,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成已停止"
-          }
-        }
-      }
-    },
-    "Get detailed answers and long-form texts." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get detailed answers and long-form texts."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "获得详细回答和长篇内容。"
           }
         }
       }
@@ -3394,23 +3269,6 @@
         }
       }
     },
-    "I understand" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I understand"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我明白了"
-          }
-        }
-      }
-    },
     "Keep the conversation going" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3558,19 +3416,19 @@
         }
       }
     },
-    "Longer pages" : {
+    "Listen" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Longer pages"
+            "value" : "Listen"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "支持更长网页"
+            "value" : "朗读"
           }
         }
       }
@@ -4506,23 +4364,6 @@
         }
       }
     },
-    "Pages opened in private are never processed." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pages opened in private are never processed."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无痕模式中打开的网页绝不会被处理。"
-          }
-        }
-      }
-    },
     "Pages you open here won’t appear in your history, and AI won’t read them." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4675,23 +4516,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "照片已准备好"
-          }
-        }
-      }
-    },
-    "Photo search" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photo search"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "图片搜索"
           }
         }
       }
@@ -4910,23 +4734,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一个匹配项"
-          }
-        }
-      }
-    },
-    "Priority access, even at peak hours." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Priority access, even at peak hours."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使在高峰时段也能优先使用。"
           }
         }
       }
@@ -5261,23 +5068,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接下来阅读"
-          }
-        }
-      }
-    },
-    "Read our Privacy Policy" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read our Privacy Policy"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "阅读我们的隐私政策"
           }
         }
       }
@@ -5617,7 +5407,6 @@
       }
     },
     "Restore" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6301,23 +6090,6 @@
         }
       }
     },
-    "Snap a photo to solve, translate or identify." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Snap a photo to solve, translate or identify."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拍张照片即可解题、翻译或识别。"
-          }
-        }
-      }
-    },
     "Something went wrong on our side. Try again in a moment." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6476,19 +6248,19 @@
         }
       }
     },
-    "Step \\(welcomeStepIndex + 1) of 6" : {
+    "Step \\(welcomeStepIndex + 1) of 5" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Step \\(welcomeStepIndex + 1) of 6"
+            "value" : "Step \\(welcomeStepIndex + 1) of 5"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第 \\(welcomeStepIndex + 1) 步，共 6 步"
+            "value" : "第 \\(welcomeStepIndex + 1) 步，共 5 步"
           }
         }
       }
@@ -7115,40 +6887,6 @@
         }
       }
     },
-    "The reference ratio is 1 : 16 by mass — 60 g of ground coffee per litre of water — measured before brewing. Deviations of more than ±10 % shall be recorded in the cupping form." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The reference ratio is 1 : 16 by mass — 60 g of ground coffee per litre of water — measured before brewing. Deviations of more than ±10 % shall be recorded in the cupping form."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "参考粉水比为 1:16（按重量计）——每升水使用 60 克咖啡粉，应在冲煮前称量。偏差超过 ±10% 时，应记录在杯测表中。"
-          }
-        }
-      }
-    },
-    "The text of a page is sent for processing only when you ask a question." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text of a page is sent for processing only when you ask a question."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只有在你提问时，网页文字才会被发送处理。"
-          }
-        }
-      }
-    },
     "Theme" : {
       "localizations" : {
         "en" : {
@@ -7392,23 +7130,6 @@
         }
       }
     },
-    "Three things worth knowing before the first question." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Three things worth knowing before the first question."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第一次提问前，你需要了解三件事。"
-          }
-        }
-      }
-    },
     "Thumbnails" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7501,23 +7222,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浏览时会持续拦截跟踪器。"
-          }
-        }
-      }
-    },
-    "Translate" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Translate"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "翻译"
           }
         }
       }
@@ -7616,23 +7320,6 @@
         }
       }
     },
-    "Understand any page in\nseconds" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Understand any page in\nseconds"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "几秒内读懂任何网页"
-          }
-        }
-      }
-    },
     "Understand any page in seconds" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7650,23 +7337,6 @@
         }
       }
     },
-    "Unlimited answers" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlimited answers"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无限回答"
-          }
-        }
-      }
-    },
     "Unlimited answers and photo search" : {
       "localizations" : {
         "en" : {
@@ -7679,22 +7349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无限回答和图片搜索"
-          }
-        }
-      }
-    },
-    "Unlimited answers, unlimited photo search and longer pages." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unlimited answers, unlimited photo search and longer pages."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无限回答、无限图片搜索，并支持更长的网页。"
           }
         }
       }
