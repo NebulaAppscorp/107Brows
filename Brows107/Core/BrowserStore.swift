@@ -473,7 +473,7 @@ extension BrowserStore {
                 } else {
                     assistantPayload = try await aiService.relayChat(
                         remoteChatID: chatRelayID, promptText: composerPlainText, photoJPEG: outgoingJPEG, sourceIDs: [],
-                        webLookupEnabled: search, think: reasoning)
+                        webLookupEnabled: search, think: reasoning, mode: assistantModel == "Pro" ? "Advanced" : "Standard")
                 }
                 try Task.checkCancellation()
                 guard let currentIndex = aiThreads.firstIndex(where: { $0.id == threadKey }) else { return }
@@ -495,6 +495,41 @@ extension BrowserStore {
                 flushSnapshot()
             }
         }
+    }
+
+    func createVoiceRealtimeSession() async throws -> (remoteChatID: String, session: DolaRealtimeSession) {
+        guard !incognito else { throw APIError.unavailable }
+        guard await requireServerSubscription() else { throw CancellationError() }
+        if activeThreadKey == nil {
+            let thread = Conversation(threadTitle: String(localized: "Voice chat"))
+            aiThreads.insert(thread, at: 0)
+            activeThreadKey = thread.id
+        }
+        guard let index = aiThreads.firstIndex(where: { $0.id == activeThreadKey }) else {
+            throw APIError.invalidResponse
+        }
+        let remoteChatID = aiThreads[index].remoteChatID ?? aiThreads[index].id.uuidString
+        let session = try await aiService.createRealtimeSession(remoteChatID: remoteChatID, voice: nil)
+        return (remoteChatID, session)
+    }
+
+    func completeVoiceRealtimeSession(
+        remoteChatID: String, sessionID: String, durationSeconds: Int, turns: [DolaRealtimeTurn]
+    ) async throws {
+        let completion = try await aiService.completeRealtimeSession(
+            remoteChatID: remoteChatID, sessionID: sessionID, durationSeconds: durationSeconds, turns: turns)
+        guard let threadIndex = aiThreads.firstIndex(where: { $0.id == activeThreadKey }) else { return }
+        aiThreads[threadIndex].remoteChatID = completion.chatID.isEmpty ? remoteChatID : completion.chatID
+        for turn in turns {
+            aiThreads[threadIndex].threadTurns.append(
+                ChatMessage(messageBody: turn.content, fromVisitor: turn.role == "user"))
+        }
+        if let firstQuestion = turns.first(where: { $0.role == "user" })?.content,
+            aiThreads[threadIndex].threadTurns.count == turns.count
+        {
+            aiThreads[threadIndex].threadTitle = String(firstQuestion.prefix(70))
+        }
+        flushSnapshot()
     }
 
 
@@ -538,7 +573,7 @@ extension BrowserStore {
                 } else {
                     assistantPayload = try await aiService.relayChat(
                         remoteChatID: chatRelayID, promptText: prompt, photoJPEG: nil, sourceIDs: [], webLookupEnabled: search,
-                        think: reasoning)
+                        think: reasoning, mode: assistantModel == "Pro" ? "Advanced" : "Standard")
                 }
                 try Task.checkCancellation()
                 // current index must exist here

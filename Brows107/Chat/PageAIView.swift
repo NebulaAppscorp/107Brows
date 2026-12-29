@@ -655,7 +655,7 @@ extension PageAIView {
                     let assistPrompt = q == "Summary" || q.contains("Summarize") ? "Summarize the attached page." : q
                     let slot = try await vault.aiService.relayChat(
                         remoteChatID: remoteChatID, promptText: assistPrompt, photoJPEG: nil, sourceIDs: [plainTextSourceID],
-                        webLookupEnabled: false, think: vault.deepThink)
+                        webLookupEnabled: false, think: vault.deepThink, mode: vault.assistantModel == "Pro" ? "Advanced" : "Standard")
                     try Task.checkCancellation()
                     assistReply = slot
                     remoteChatID = slot.remoteChatID

@@ -8,6 +8,8 @@
 	<string>appstr_MVZAvcY7ZTuNwruumGxYQTa9i9FbyWog5Hm</string>
 	<key>ApphudPaywallPlacementID</key>
 	<string>main</string>
+	<key>ApphudTokenPaywallPlacementID</key>
+	<string>Tokens</string>
 	<key>AppleAppID</key>
 	<string>6833033737</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -64,6 +66,8 @@
 		<string>week_3.99</string>
 		<string>year_29.99</string>
 	</array>
+	<key>TokenProductIDs</key>
+	<array/>
 	<key>SupportEmail</key>
 	<string>hiltonymkuhlmanmqi70@gmail.com</string>
 	<key>UILaunchScreen</key>

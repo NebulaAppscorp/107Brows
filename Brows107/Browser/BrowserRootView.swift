@@ -38,8 +38,7 @@ struct BrowserRootView: View {
                 .background(Color.clear)
                 .navigationBarTitleDisplayMode(.inline)
                 // Chat text must not show through the navigation controls while scrolling.
-                .toolbarBackground(vault.chromePane == 1 ? Palette.canvasView : Color.clear, for: .navigationBar)
-                .toolbarBackground(vault.chromePane == 1 ? .visible : .hidden, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
                 .toolbar(showTopChrome && !webLane.readerActive ? .visible : .hidden, for: .navigationBar)
                 .safeAreaPadding(.top, 0)
                 .toolbarColorScheme(

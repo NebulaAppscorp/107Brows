@@ -314,7 +314,8 @@ struct DocumentAIView: View {
                         photoJPEG: nil,
                         sourceIDs: [plainTextSourceID],
                         webLookupEnabled: false,
-                        think: vault.deepThink
+                        think: vault.deepThink,
+                        mode: vault.assistantModel == "Pro" ? "Advanced" : "Standard"
                     )
                     try Task.checkCancellation()
                     documentAnswer = relayPayload.assistantBody

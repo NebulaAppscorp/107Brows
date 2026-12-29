@@ -53,10 +53,12 @@ struct ShellBackdrop: View {
 
     var body: some View {
         let assetName = vault.incognito ? "top_glow_private" : AssetCatalog.topGlow
-        if vault.incognito || vault.prefersLightBackdropArt(systemScheme: interfaceScheme) {
+        if vault.incognito {
             TopGlowBackdrop(assetName: assetName)
         } else if vault.chromePane == 1 {
-            ChatHomeBackdrop()
+            Palette.canvasView.ignoresSafeArea()
+        } else if vault.prefersLightBackdropArt(systemScheme: interfaceScheme) {
+            TopGlowBackdrop(assetName: assetName)
         } else {
             BrowserHomeBackdrop()
         }

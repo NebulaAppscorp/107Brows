@@ -19,6 +19,7 @@ struct SettingsView: View {
     @Environment(\.requestReview) private var requestStoreReview
     @Environment(\.colorScheme) private var interfaceScheme
     @State private var checkoutStore = PurchaseStore()
+    @State private var showTokenStore = false
     var body: some View {
         @Bindable var vault = vault
         NavigationStack {
@@ -82,6 +83,12 @@ struct SettingsView: View {
                                     settingsRowContent("Restore purchases", iconName: "arrow.clockwise", trailing: false)
                                 }.buttonStyle(.plain)
                             }
+                        }
+                        settingsSection("AI tokens") {
+                            Button { showTokenStore = true } label: {
+                                settingsRowContent("Buy tokens", iconName: "sparkles", trailing: true)
+                            }
+                            .buttonStyle(.plain)
                         }
                         settingsSection("General") {
                             VStack(spacing: 0) {
@@ -178,6 +185,7 @@ struct SettingsView: View {
             )
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showTokenStore) { TokenStoreView() }
             .browsLiquidNavBar()
             // native toolbar, so the glass comes for free
             .toolbar {
@@ -245,6 +253,63 @@ extension SettingsView {
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+}
+
+/// Apphud's `Tokens` placement contains consumable credit packs only.
+private struct TokenStoreView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var purchase = PurchaseStore(placementID: AppMetadata.apphudTokenPaywallPlacementID)
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if purchase.displayedProducts.isEmpty {
+                    ContentUnavailableView(
+                        "Tokens unavailable", systemImage: "sparkles",
+                        description: Text(purchase.checkoutNotice ?? "No token packs are available right now."))
+                } else {
+                    ForEach(purchase.displayedProducts, id: \.id) { product in
+                        Button {
+                            purchase.pickedPlanID = product.id
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(product.displayName).font(.ui(17, weight: .semibold))
+                                    if !product.description.isEmpty {
+                                        Text(product.description).font(.ui(13)).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                Text(product.displayPrice).font(.ui(17, weight: .semibold))
+                                if purchase.pickedPlanID == product.id {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.brandInk)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .navigationTitle("Buy tokens")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .bottomBar) {
+                    Button(purchase.busy ? "Please wait…" : "Continue") {
+                        Task { await purchase.commitPurchase() }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .disabled(purchase.busy || purchase.displayedProducts.isEmpty)
+                }
+            }
+            .task { await purchase.fetchProducts() }
+            .alert("Purchase", isPresented: Binding(
+                get: { purchase.checkoutNotice != nil }, set: { if !$0 { purchase.checkoutNotice = nil } })) {
+                Button("OK", role: .cancel) { purchase.checkoutNotice = nil }
+            } message: { Text(purchase.checkoutNotice ?? "") }
         }
     }
 }

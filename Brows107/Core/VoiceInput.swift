@@ -301,4 +301,247 @@ struct VoiceInputButton: View {
     }
 }
 
+/// Native iOS audio transport for a Dola-minted OpenAI Realtime session.
+/// Audio is streamed as mono PCM16 at 24 kHz over the Realtime WebSocket.
+@MainActor
+final class DolaRealtimeAudioClient: ObservableObject {
+    enum Phase: Equatable {
+        case connecting, listening, thinking, speaking, failed(String), ended
+    }
+
+    @Published private(set) var phase: Phase = .connecting
+    @Published private(set) var latestUserText = ""
+    @Published private(set) var latestAssistantText = ""
+    @Published private(set) var turns: [DolaRealtimeTurn] = []
+
+    private let sampleRate = 24_000.0
+    private var socket: URLSessionWebSocketTask?
+    private var receiveTask: Task<Void, Never>?
+    private var engine: AVAudioEngine?
+    private var player: AVAudioPlayerNode?
+    private var converter: AVAudioConverter?
+    private var pcmFormat: AVAudioFormat?
+    private var socketSession: URLSession?
+
+    func connect(using session: DolaRealtimeSession) async throws {
+        let microphoneAllowed = await VoiceDictationRuntime.requestMicrophonePermission()
+        guard microphoneAllowed else { throw RealtimeVoiceError.microphoneDenied }
+        try activateAudioSession()
+
+        var urlParts = URLComponents(string: "wss://api.openai.com/v1/realtime")!
+        urlParts.queryItems = [URLQueryItem(name: "model", value: session.model)]
+        guard let socketURL = urlParts.url else { throw APIError.misconfigured }
+        var request = URLRequest(url: socketURL)
+        request.timeoutInterval = 30
+        request.setValue("Bearer \(session.clientSecret)", forHTTPHeaderField: "Authorization")
+        request.setValue("realtime=v1", forHTTPHeaderField: "OpenAI-Beta")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.urlCache = nil
+        let socketSession = URLSession(configuration: configuration)
+        let socket = socketSession.webSocketTask(with: request)
+        self.socketSession = socketSession
+        self.socket = socket
+        socket.resume()
+
+        try await send([
+            "type": "session.update",
+            "session": [
+                "type": "realtime",
+                "model": session.model,
+                "output_modalities": ["audio"],
+                "audio": [
+                    "input": [
+                        "format": ["type": "audio/pcm", "rate": Int(sampleRate)],
+                        "transcription": ["model": "gpt-4o-mini-transcribe"],
+                        "turn_detection": ["type": "server_vad"],
+                    ],
+                    "output": [
+                        "format": ["type": "audio/pcm", "rate": Int(sampleRate)],
+                        "voice": session.voice,
+                    ],
+                ],
+            ],
+        ])
+        try startAudioEngine()
+        phase = .listening
+        receiveTask = Task { [weak self] in await self?.receiveEvents() }
+    }
+
+    func end() -> [DolaRealtimeTurn] {
+        engine?.inputNode.removeTap(onBus: 0)
+        engine?.stop()
+        player?.stop()
+        engine = nil
+        player = nil
+        converter = nil
+        receiveTask?.cancel()
+        receiveTask = nil
+        socket?.cancel(with: .normalClosure, reason: nil)
+        socket = nil
+        socketSession?.invalidateAndCancel()
+        socketSession = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        phase = .ended
+        return turns
+    }
+
+    private func activateAudioSession() throws {
+        let audioSession = AVAudioSession.sharedInstance()
+        try audioSession.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+        try audioSession.setActive(true)
+    }
+
+    private func startAudioEngine() throws {
+        let engine = AVAudioEngine()
+        let player = AVAudioPlayerNode()
+        let input = engine.inputNode
+        let inputFormat = input.outputFormat(forBus: 0)
+        guard let pcmFormat = AVAudioFormat(
+            commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: false),
+            let converter = AVAudioConverter(from: inputFormat, to: pcmFormat)
+        else { throw APIError.unavailable }
+
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: pcmFormat)
+        input.installTap(onBus: 0, bufferSize: 1_024, format: inputFormat) { [weak self] buffer, _ in
+            guard let self, let converted = self.convert(buffer, using: converter, format: pcmFormat),
+                let samples = converted.int16ChannelData?.pointee
+            else { return }
+            let data = Data(bytes: samples, count: Int(converted.frameLength) * MemoryLayout<Int16>.size)
+            Task { @MainActor [weak self] in await self?.sendAudio(data) }
+        }
+        engine.prepare()
+        try engine.start()
+        player.play()
+        self.engine = engine
+        self.player = player
+        self.converter = converter
+        self.pcmFormat = pcmFormat
+    }
+
+    private nonisolated func convert(
+        _ buffer: AVAudioPCMBuffer, using converter: AVAudioConverter, format: AVAudioFormat
+    ) -> AVAudioPCMBuffer? {
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate) + 32
+        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        var supplied = false
+        var conversionError: NSError?
+        let status = converter.convert(to: output, error: &conversionError) { _, inputStatus in
+            if supplied {
+                inputStatus.pointee = .noDataNow
+                return nil
+            }
+            supplied = true
+            inputStatus.pointee = .haveData
+            return buffer
+        }
+        guard status != .error, conversionError == nil, output.frameLength > 0 else { return nil }
+        return output
+    }
+
+    private func sendAudio(_ data: Data) async {
+        guard socket != nil, !data.isEmpty else { return }
+        try? await send([
+            "type": "input_audio_buffer.append",
+            "audio": data.base64EncodedString(),
+        ])
+    }
+
+    private func send(_ event: [String: Any]) async throws {
+        guard let socket else { throw APIError.network }
+        let data = try JSONSerialization.data(withJSONObject: event)
+        guard let text = String(data: data, encoding: .utf8) else { throw APIError.invalidResponse }
+        try await socket.send(.string(text))
+    }
+
+    private func receiveEvents() async {
+        while !Task.isCancelled, let socket {
+            do {
+                let message = try await socket.receive()
+                let data: Data
+                switch message {
+                case .string(let text): data = Data(text.utf8)
+                case .data(let bytes): data = bytes
+                @unknown default: continue
+                }
+                handle(data)
+            } catch {
+                guard !Task.isCancelled else { return }
+                phase = .failed(String(localized: "The voice connection was interrupted."))
+                return
+            }
+        }
+    }
+
+    private func handle(_ data: Data) {
+        guard let event = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let type = event["type"] as? String
+        else { return }
+        switch type {
+        case "input_audio_buffer.speech_started":
+            // Let the user interrupt the assistant instead of hearing queued audio.
+            player?.stop()
+            player?.play()
+            latestUserText = ""
+            phase = .listening
+        case "response.created":
+            latestAssistantText = ""
+            phase = .thinking
+        case "response.output_audio_transcript.delta":
+            if let delta = event["delta"] as? String { latestAssistantText += delta }
+            phase = .speaking
+        case "response.output_audio_transcript.done":
+            let text = (event["transcript"] as? String ?? latestAssistantText).trimmingCharacters(in: .whitespacesAndNewlines)
+            latestAssistantText = text
+            appendTurn(role: "assistant", content: text)
+        case "response.output_audio.delta":
+            if let encoded = event["delta"] as? String, let bytes = Data(base64Encoded: encoded) { play(bytes) }
+            phase = .speaking
+        case "response.done":
+            phase = .listening
+        case "conversation.item.input_audio_transcription.delta":
+            if let delta = event["delta"] as? String { latestUserText += delta }
+        case "conversation.item.input_audio_transcription.completed":
+            let text = (event["transcript"] as? String ?? latestUserText).trimmingCharacters(in: .whitespacesAndNewlines)
+            latestUserText = text
+            appendTurn(role: "user", content: text)
+        case "error":
+            let detail = (event["error"] as? [String: Any])?["message"] as? String
+            phase = .failed(detail ?? String(localized: "The voice service returned an error."))
+        default:
+            break
+        }
+    }
+
+    private func appendTurn(role: String, content: String) {
+        guard !content.isEmpty else { return }
+        if turns.last?.role == role, turns.last?.content == content { return }
+        turns.append(DolaRealtimeTurn(role: role, content: content))
+    }
+
+    private func play(_ data: Data) {
+        guard let player, let pcmFormat, data.count >= MemoryLayout<Int16>.size else { return }
+        let frameCount = data.count / MemoryLayout<Int16>.size
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: pcmFormat, frameCapacity: AVAudioFrameCount(frameCount)),
+            let target = buffer.int16ChannelData?.pointee
+        else { return }
+        data.withUnsafeBytes { source in
+            guard let baseAddress = source.baseAddress else { return }
+            memcpy(target, baseAddress, frameCount * MemoryLayout<Int16>.size)
+        }
+        buffer.frameLength = AVAudioFrameCount(frameCount)
+        player.scheduleBuffer(buffer)
+    }
+}
+
+private enum RealtimeVoiceError: LocalizedError {
+    case microphoneDenied
+    var errorDescription: String? {
+        switch self {
+        case .microphoneDenied: String(localized: "Allow Microphone access in Settings to use voice chat.")
+        }
+    }
+}
+
 // MARK: - Fonts

@@ -836,7 +836,8 @@ extension PhotoSearchView {
                 photoJPEG: payloadBytes,
                 sourceIDs: [],
                 webLookupEnabled: true,
-                think: false
+                think: false,
+                mode: vault.assistantModel == "Pro" ? "Advanced" : "Standard"
             )
             AppDiagnosticsLog.event(
                 "photo-search response chat=\(reply.remoteChatID.suffix(8)) answer-characters=\(reply.assistantBody.count) citations=\(reply.referenceMarks?.count ?? 0)"

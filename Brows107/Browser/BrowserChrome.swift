@@ -88,6 +88,10 @@ struct NativeAddressField: UIViewRepresentable {
             return styledField
         }
         addressControl.configuration = buttonChrome
+        // Keep a long host on one line inside the available address field.
+        addressControl.titleLabel?.numberOfLines = 1
+        addressControl.titleLabel?.lineBreakMode = .byTruncatingMiddle
+        addressControl.clipsToBounds = true
     }
     func makeCoordinator() -> AddressFieldRelay { AddressFieldRelay(activate: activate) }
     final class AddressFieldRelay {
@@ -375,9 +379,12 @@ struct BrowserBottomBar: View {
                     headingText: addressTitle, addressSpinner: addressSpinner, isPrivate: isPrivate, isDark: false,
                     showsShield: false, usesOpaqueFill: true, activate: onAddress
                 )
-                .frame(width: 130, height: 48)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .clipped()
             }
-            .frame(width: 164, height: 50)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
             .background(isPrivate ? Palette.rgb(0x17121F) : Color.white, in: Capsule())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
 

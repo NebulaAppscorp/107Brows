@@ -80,8 +80,14 @@ struct PaywallView: View {
                 self.perksPanel.padding(.top, 18)
 
                         VStack(spacing: 8) {
-                            paywallPlanTile("yearly", headingText: "Yearly", price: "$119.99")
-                            paywallPlanTile("weekly", headingText: "Weekly", price: "$4.99")
+                            if usesSampleData {
+                                paywallPlanTile("yearly", headingText: "Yearly", price: "$29.99")
+                                paywallPlanTile("weekly", headingText: "Weekly", price: "$3.99")
+                            } else {
+                                ForEach(purchase.displayedProducts, id: \.id) { product in
+                                    paywallProductTile(product)
+                                }
+                            }
                         }
                         .padding(.top, 18)
 
@@ -315,6 +321,35 @@ extension PaywallView {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("paywall.\(id)")
+        .accessibilityAddTraits(planActive ? .isSelected : [])
+    }
+
+    private func paywallProductTile(_ product: Product) -> some View {
+        let selectionID = purchase.selectionID(for: product)
+        let planActive = purchase.pickedPlanID == selectionID
+        return Button {
+            purchase.pickedPlanID = selectionID
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(planActive ? Palette.brandInk : Color(uiColor: .tertiarySystemFill))
+                    if planActive { Circle().fill(Color.white).frame(width: 8, height: 8) }
+                }
+                .frame(width: 22, height: 22)
+                Text(purchase.planTitle(for: product)).font(.ui(17, weight: .semibold))
+                Spacer(minLength: 4)
+                Text(product.displayPrice).font(.ui(17, weight: .semibold))
+            }
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(planActive ? Palette.brandWash : Palette.paywallUnselected, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(
+                planActive ? Palette.brandInk : Palette.paywallUnselectedStroke, lineWidth: planActive ? 2 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("paywall.product.\(product.id)")
         .accessibilityAddTraits(planActive ? .isSelected : [])
     }
 }

@@ -19,6 +19,7 @@ struct ChatView: View {
     ]
     @FocusState private var composerFocused: Bool
     @State private var didDragConversation = false
+    @State private var showsVoiceChat = false
     var body: some View {
         @Bindable var vault = vault
         VStack(spacing: 0) {
@@ -98,6 +99,9 @@ struct ChatView: View {
             }
         }
         .animation(.smooth(duration: 0.24), value: vault.modalLane == .models)
+        .fullScreenCover(isPresented: $showsVoiceChat) {
+            VoiceChatView()
+        }
         .onChange(of: galleryAttachToken) { _, item in
             Task {
                 var transferBlob: Data?
@@ -257,22 +261,37 @@ struct ChatView: View {
                     .onSubmit { vault.submitComposer() }
                     .padding(.vertical, 6)
                     .accessibilityIdentifier("chat.input")
-                Button {
-                    vault.submitComposer()
-                    composerFocused = false
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(canSend ? Color.white : Color(uiColor: .secondaryLabel))
-                        .frame(width: 34, height: 34)
-                        .background(canSend ? Palette.brandInk : Palette.raisedFill, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                if canSend {
+                    Button {
+                        vault.submitComposer()
+                        composerFocused = false
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Color.white)
+                            .frame(width: 34, height: 34)
+                            .background(Palette.brandInk, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Send")
+                    .accessibilityIdentifier("chat.send")
+                } else {
+                    Button {
+                        composerFocused = false
+                        showsVoiceChat = true
+                    } label: {
+                        Image(systemName: "mic")
+                            .font(.ui(17, weight: .medium))
+                            .foregroundStyle(Palette.brandInk)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Voice chat")
+                    .accessibilityIdentifier("chat.voiceChat")
                 }
-                .buttonStyle(.plain)
-                .disabled(!canSend)
-                .accessibilityLabel("Send")
-                .accessibilityIdentifier("chat.send")
             }
             .padding(6)
             // Breathing room
@@ -385,6 +404,185 @@ enum ChatAnswerText {
         slot = slot.replacingOccurrences(of: " +([.,;:!?])", with: "$1", options: .regularExpression)
         slot = slot.replacingOccurrences(of: "\\n{3,}", with: "\n\n", options: .regularExpression)
         return slot.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// Full duplex voice conversation backed by a Dola Realtime session.
+@MainActor
+private struct VoiceChatView: View {
+    @Environment(BrowserStore.self) private var vault
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var audio = DolaRealtimeAudioClient()
+    @State private var remoteChatID: String?
+    @State private var sessionID: String?
+    @State private var startedAt: Date?
+    @State private var isEnding = false
+    @State private var didComplete = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button {
+                    finishAndClose()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.ui(16, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .background(Palette.raisedFill, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close voice chat")
+
+                Spacer()
+                Text("Voice chat")
+                    .font(.ui(17, weight: .semibold))
+                Spacer()
+
+                Color.clear.frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+
+            Spacer(minLength: 24)
+
+            VStack(spacing: 18) {
+                ZStack {
+                    Circle()
+                        .fill(Palette.brandInk.opacity(isListening || speech.isSpeaking ? 0.14 : 0.08))
+                        .frame(width: 184, height: 184)
+                        .scaleEffect(isListening || speech.isSpeaking ? 1.08 : 1)
+                        .animation(.easeInOut(duration: 1).repeatForever(autoreverses: true), value: isListening || speech.isSpeaking)
+                    Circle()
+                        .fill(Palette.brandInk)
+                        .frame(width: 132, height: 132)
+                    Image(systemName: isListening ? "waveform" : (speech.isSpeaking ? "speaker.wave.2.fill" : "mic.fill"))
+                        .font(.system(size: 42, weight: .medium))
+                        .foregroundStyle(.white)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .accessibilityHidden(true)
+
+                Text(statusTitle)
+                    .font(.ui(24, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                Text(statusDetail)
+                    .font(.ui(16))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+                    .frame(minHeight: 44)
+
+                if !audio.latestUserText.isEmpty {
+                    Text(audio.latestUserText)
+                        .font(.ui(15))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(4)
+                        .padding(.horizontal, 24)
+                }
+                if !audio.latestAssistantText.isEmpty {
+                    Text(audio.latestAssistantText)
+                        .font(.ui(17, weight: .medium))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(5)
+                        .padding(.horizontal, 24)
+                }
+            }
+
+            Spacer(minLength: 24)
+
+            Button(action: finishAndClose) {
+                Label("End voice chat", systemImage: "phone.down.fill")
+                    .font(.ui(17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 58)
+                    .background(Color.red, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(isEnding)
+            .opacity(isEnding ? 0.55 : 1)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.canvasView.ignoresSafeArea())
+        .task { await connect() }
+        .onChange(of: audio.phase) { _, phase in
+            if case .failed(let reason) = phase { vault.bannerText = reason }
+        }
+        .onDisappear {
+            if !didComplete { finishAndClose() }
+        }
+    }
+
+    private var statusTitle: String {
+        switch audio.phase {
+        case .connecting: String(localized: "Connecting…")
+        case .listening: String(localized: "Listening…")
+        case .thinking: String(localized: "Thinking…")
+        case .speaking: String(localized: "Speaking…")
+        case .failed: String(localized: "Voice chat paused")
+        case .ended: String(localized: "Voice chat ended")
+        }
+    }
+
+    private var isListening: Bool { audio.phase == .listening }
+    private var isSpeaking: Bool { audio.phase == .speaking }
+
+    private var statusDetail: String {
+        switch audio.phase {
+        case .connecting: String(localized: "Connecting to Dola voice…")
+        case .listening: String(localized: "Talk naturally. The assistant will answer out loud.")
+        case .thinking: String(localized: "Preparing a response…")
+        case .speaking: String(localized: "You can interrupt at any time.")
+        case .failed(let reason): reason
+        case .ended: String(localized: "Your conversation has been saved.")
+        }
+    }
+
+    private func connect() async {
+        do {
+            let created = try await vault.createVoiceRealtimeSession()
+            remoteChatID = created.remoteChatID
+            sessionID = created.session.sessionID
+            try await audio.connect(using: created.session)
+            startedAt = .now
+        } catch is CancellationError {
+            dismiss()
+        } catch {
+            vault.bannerText = error.localizedDescription
+            if sessionID != nil { finishAndClose() } else { dismiss() }
+        }
+    }
+
+    private func finishAndClose() {
+        guard !isEnding else { return }
+        isEnding = true
+        let turns = finishSession()
+        guard let remoteChatID, let sessionID else {
+            dismiss()
+            return
+        }
+        let duration = startedAt.map { max(1, Int(Date().timeIntervalSince($0).rounded(.up))) } ?? 0
+        Task {
+            do {
+                try await vault.completeVoiceRealtimeSession(
+                    remoteChatID: remoteChatID, sessionID: sessionID, durationSeconds: duration, turns: turns)
+            } catch {
+                vault.bannerText = error.localizedDescription
+            }
+            dismiss()
+        }
+    }
+
+    @discardableResult
+    private func finishSession() -> [DolaRealtimeTurn] {
+        guard !didComplete else { return audio.turns }
+        didComplete = true
+        return audio.end()
     }
 }
 

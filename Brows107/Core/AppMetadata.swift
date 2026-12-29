@@ -81,8 +81,16 @@ enum AppMetadata {
         infoPlistString("ApphudPaywallPlacementID") ?? "main"
     }
 
+    static var apphudTokenPaywallPlacementID: String {
+        infoPlistString("ApphudTokenPaywallPlacementID") ?? "Tokens"
+    }
+
     static var subscriptionProductIDs: [String] {
         Bundle.main.object(forInfoDictionaryKey: "SubscriptionProductIDs") as? [String] ?? []
+    }
+
+    static var tokenProductIDs: [String] {
+        Bundle.main.object(forInfoDictionaryKey: "TokenProductIDs") as? [String] ?? []
     }
 
     private static let defaultPrivacyURL = URL(

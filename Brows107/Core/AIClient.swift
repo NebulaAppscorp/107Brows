@@ -17,18 +17,77 @@ protocol AIService: Sendable {
         remoteChatID: String, promptText: String, additionalPrompt: String?, photoJPEG: Data?, sourceIDs: [String],
         webLookupEnabled: Bool, think: Bool
     ) async throws -> AIReply
+    func relayChat(
+        remoteChatID: String, promptText: String, additionalPrompt: String?, photoJPEG: Data?, sourceIDs: [String],
+        webLookupEnabled: Bool, think: Bool, mode: String
+    ) async throws -> AIReply
     // Cleans the page text before it goes into a prompt.
     func preparePlainText(_ draftText: String) async throws -> String
+    func createRealtimeSession(remoteChatID: String, voice: String?) async throws -> DolaRealtimeSession
+    func completeRealtimeSession(
+        remoteChatID: String, sessionID: String, durationSeconds: Int, turns: [DolaRealtimeTurn]
+    ) async throws -> DolaRealtimeCompletion
 }
 
 extension AIService {
+    func createRealtimeSession(remoteChatID: String, voice: String? = nil) async throws -> DolaRealtimeSession {
+        throw APIError.unavailable
+    }
+
+    func completeRealtimeSession(
+        remoteChatID: String, sessionID: String, durationSeconds: Int, turns: [DolaRealtimeTurn]
+    ) async throws -> DolaRealtimeCompletion {
+        throw APIError.unavailable
+    }
+
     // Relay chat
     func relayChat(
         remoteChatID: String, promptText: String, photoJPEG: Data?, sourceIDs: [String], webLookupEnabled: Bool, think: Bool
     ) async throws -> AIReply {
-        try await relayChat(
-            remoteChatID: remoteChatID, promptText: promptText, additionalPrompt: nil, photoJPEG: photoJPEG, sourceIDs: sourceIDs,
-            webLookupEnabled: webLookupEnabled, think: think)
+        try await relayChat(remoteChatID: remoteChatID, promptText: promptText, additionalPrompt: nil, photoJPEG: photoJPEG,
+            sourceIDs: sourceIDs, webLookupEnabled: webLookupEnabled, think: think, mode: "Standard")
+    }
+
+    func relayChat(
+        remoteChatID: String, promptText: String, additionalPrompt: String?, photoJPEG: Data?, sourceIDs: [String],
+        webLookupEnabled: Bool, think: Bool
+    ) async throws -> AIReply {
+        try await relayChat(remoteChatID: remoteChatID, promptText: promptText, additionalPrompt: additionalPrompt,
+            photoJPEG: photoJPEG, sourceIDs: sourceIDs, webLookupEnabled: webLookupEnabled, think: think, mode: "Standard")
+    }
+}
+
+struct DolaRealtimeSession: Decodable, Sendable {
+    let sessionID: String
+    let clientSecret: String
+    let expiresAt: String
+    let model: String
+    let voice: String
+    let openAISessionID: String
+
+    enum CodingKeys: String, CodingKey {
+        case sessionID = "session_id"
+        case clientSecret = "client_secret"
+        case expiresAt = "expires_at"
+        case model, voice
+        case openAISessionID = "openai_session_id"
+    }
+}
+
+struct DolaRealtimeTurn: Codable, Sendable {
+    let role: String
+    let content: String
+}
+
+struct DolaRealtimeCompletion: Decodable, Sendable {
+    let chatID: String
+    let sessionID: String
+    let savedTurns: Int
+
+    enum CodingKeys: String, CodingKey {
+        case chatID = "chat_id"
+        case sessionID = "session_id"
+        case savedTurns = "saved_turns"
     }
 }
 
@@ -134,7 +193,7 @@ actor AIClient: AIService {
 
     func relayChat(
         remoteChatID: String, promptText: String, additionalPrompt: String? = nil, photoJPEG: Data? = nil,
-        sourceIDs: [String] = [], webLookupEnabled: Bool, think: Bool
+        sourceIDs: [String] = [], webLookupEnabled: Bool, think: Bool, mode: String = "Standard"
     ) async throws -> AIReply {
         guard promptText.count <= 8000, (additionalPrompt?.count ?? 0) <= 4000, (photoJPEG?.count ?? 0) <= 5_242_880 else {
             throw APIError.tooLarge
@@ -145,7 +204,16 @@ actor AIClient: AIService {
         else { throw APIError.invalidResponse }
         let vaultLink = try await currentApphudVault()
         let accessToken = try await clientAccessToken(for: vaultLink)
-        var outboundRequest = try buildV3Request(
+        guard ["Standard", "Advanced"].contains(mode) else { throw APIError.invalidResponse }
+        let modeWire = mode.lowercased()
+        var preferencesRequest = try buildV4Request(
+            path: ["chats", remoteChatID], vaultLink: vaultLink, accessToken: accessToken)
+        preferencesRequest.httpMethod = "PATCH"
+        preferencesRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        preferencesRequest.httpBody = try JSONEncoder().encode(DolaChatPreferencesPayload(mode: modeWire))
+        let _: DolaChatRecord = try await performV3Decoded(
+            preferencesRequest, vaultLink: vaultLink, flow: "v4-chat-preferences", traceID: String(remoteChatID.suffix(8)))
+        var outboundRequest = try buildV4Request(
             path: ["chats", remoteChatID, "messages"], vaultLink: vaultLink, accessToken: accessToken)
         outboundRequest.httpMethod = "POST"
         let thinkInstruction =
@@ -157,7 +225,8 @@ actor AIClient: AIService {
         if let photoJPEG {
             var multipartDraft = MultipartBody()
             multipartDraft.add(name: "message", value: promptText)
-            multipartDraft.add(name: "web_search", value: webLookupEnabled ? "on" : "off")
+            multipartDraft.add(name: "mode", value: modeWire)
+            if mode == "Advanced" { multipartDraft.add(name: "web_search", value: webLookupEnabled ? "on" : "off") }
             if let mergedPromptHint { multipartDraft.add(name: "additional_prompt", value: mergedPromptHint) }
             for sourceID in sourceIDs { multipartDraft.add(name: "source_ids", value: sourceID) }
             multipartDraft.add(name: "images", filename: "photo.jpg", mime: "image/jpeg", fileBytes: photoJPEG)
@@ -165,8 +234,8 @@ actor AIClient: AIService {
             outboundRequest.setValue(multipartDraft.contentType, forHTTPHeaderField: "Content-Type")
         } else {
             let jsonEnvelope = MessagePayload(
-                promptBody: promptText, additionalPrompt: mergedPromptHint, sourceIDs: sourceIDs,
-                webSearchWire: webLookupEnabled ? "on" : "off")
+                promptBody: promptText, additionalPrompt: mergedPromptHint, sourceIDs: sourceIDs, mode: modeWire,
+                webSearchWire: mode == "Advanced" && webLookupEnabled ? "on" : "off")
             outboundRequest.httpBody = try JSONEncoder().encode(jsonEnvelope)
             outboundRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
@@ -174,12 +243,27 @@ actor AIClient: AIService {
         AppDiagnosticsLog.event(
             "api request flow=\(flow) host=\(outboundRequest.url?.host ?? "unknown") method=POST attachment-bytes=\(photoJPEG?.count ?? 0) web-search=\(webLookupEnabled)"
         )
-        let assistantPayload: AIReply = try await performV3Decoded(
-            outboundRequest,
-            vaultLink: vaultLink,
-            flow: flow,
-            traceID: String(remoteChatID.suffix(8))
-        )
+        let accepted: DolaTurnAccepted = try await performV3Decoded(
+            outboundRequest, vaultLink: vaultLink, flow: "v4-\(flow)", traceID: String(remoteChatID.suffix(8)))
+        guard !accepted.turnID.isEmpty else { throw APIError.invalidResponse }
+        var completedTurn: DolaTurnStatus?
+        for _ in 0..<60 {
+            try Task.checkCancellation()
+            let poll = try buildV4Request(path: ["chats", remoteChatID, "turns", accepted.turnID],
+                vaultLink: vaultLink, accessToken: accessToken)
+            let turn: DolaTurnStatus = try await performV3Decoded(
+                poll, vaultLink: vaultLink, flow: "v4-\(flow)-poll", traceID: String(accepted.turnID.suffix(8)))
+            if turn.status == "completed" { completedTurn = turn; break }
+            if ["failed", "cancelled"].contains(turn.status) {
+                throw APIError.unavailable
+            }
+            try await Task.sleep(for: .seconds(2))
+        }
+        guard let completedTurn,
+            let answer = completedTurn.messages.last(where: { $0.role.lowercased() == "assistant" })?.content,
+            !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw APIError.processing }
+        let assistantPayload = AIReply(remoteChatID: completedTurn.chatID, assistantBody: answer)
         guard !assistantPayload.assistantBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             AppDiagnosticsLog.failure("api response flow=\(flow) chat=\(remoteChatID.suffix(8)) empty-answer=true")
             throw APIError.invalidResponse
@@ -188,6 +272,44 @@ actor AIClient: AIService {
             "api response flow=\(flow) chat=\(remoteChatID.suffix(8)) answer-characters=\(assistantPayload.assistantBody.count) citations=\(assistantPayload.referenceMarks?.count ?? 0)"
         )
         return assistantPayload
+    }
+
+    func createRealtimeSession(remoteChatID: String, voice: String? = nil) async throws -> DolaRealtimeSession {
+        guard remoteChatID.range(of: "^[A-Za-z0-9._:-]{1,128}$", options: .regularExpression) != nil else {
+            throw APIError.invalidResponse
+        }
+        let vaultLink = try await currentApphudVault()
+        let accessToken = try await clientAccessToken(for: vaultLink)
+        var request = try buildV3Request(
+            path: ["chats", remoteChatID, "realtime", "session"], vaultLink: vaultLink, accessToken: accessToken)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(DolaRealtimeSessionPayload(voice: voice))
+        let session: DolaRealtimeSession = try await performV3Decoded(
+            request, vaultLink: vaultLink, flow: "chat-realtime-session", traceID: String(remoteChatID.suffix(8)))
+        guard !session.sessionID.isEmpty, !session.clientSecret.isEmpty, !session.model.isEmpty else {
+            throw APIError.invalidResponse
+        }
+        return session
+    }
+
+    func completeRealtimeSession(
+        remoteChatID: String, sessionID: String, durationSeconds: Int, turns: [DolaRealtimeTurn]
+    ) async throws -> DolaRealtimeCompletion {
+        guard remoteChatID.range(of: "^[A-Za-z0-9._:-]{1,128}$", options: .regularExpression) != nil,
+            (1...64).contains(sessionID.count), durationSeconds >= 0,
+            turns.allSatisfy({ ["user", "assistant"].contains($0.role) && !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+        else { throw APIError.invalidResponse }
+        let vaultLink = try await currentApphudVault()
+        let accessToken = try await clientAccessToken(for: vaultLink)
+        var request = try buildV3Request(
+            path: ["chats", remoteChatID, "realtime", "complete"], vaultLink: vaultLink, accessToken: accessToken)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(
+            DolaRealtimeCompletionPayload(sessionID: sessionID, durationSeconds: durationSeconds, turns: turns))
+        return try await performV3Decoded(
+            request, vaultLink: vaultLink, flow: "chat-realtime-complete", traceID: String(remoteChatID.suffix(8)))
     }
 
     // Prepare plain text
@@ -254,6 +376,24 @@ actor AIClient: AIService {
         outboundRequest.setValue("application/json", forHTTPHeaderField: "Accept")
         outboundRequest.setValue(language, forHTTPHeaderField: "Accept-Language")
         return outboundRequest
+    }
+
+    private func buildV4Request(path: [String], vaultLink: APIVault, accessToken: String) throws -> URLRequest {
+        try vaultLink.verifyVaultFields()
+        var linkURL = vaultLink.baseEndpoint
+        if linkURL.pathComponents.last != "dola-new" { linkURL.append(path: "dola-new") }
+        for component in ["api", "v4"] + path { linkURL.append(path: component) }
+        guard linkURL.scheme == "https", linkURL.host != nil,
+            var components = URLComponents(url: linkURL, resolvingAgainstBaseURL: false)
+        else { throw APIError.misconfigured }
+        components.queryItems = [URLQueryItem(name: "locale", value: Self.supportedLocale(from: Locale.preferredLanguages.first))]
+        guard let url = components.url else { throw APIError.misconfigured }
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("Bearer " + accessToken, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Self.supportedLocale(from: Locale.preferredLanguages.first), forHTTPHeaderField: "Accept-Language")
+        return request
     }
 
     // Opens or refreshes the v3 client session. The long-lived owner token is used only to open it.
@@ -419,6 +559,26 @@ actor AIClient: AIService {
     }
 }
 
+private struct DolaRealtimeSessionPayload: Encodable {
+    let voice: String?
+    enum CodingKeys: String, CodingKey { case voice }
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(voice, forKey: .voice)
+    }
+}
+
+private struct DolaRealtimeCompletionPayload: Encodable {
+    let sessionID: String
+    let durationSeconds: Int
+    let turns: [DolaRealtimeTurn]
+    enum CodingKeys: String, CodingKey {
+        case sessionID = "session_id"
+        case durationSeconds = "duration_seconds"
+        case turns
+    }
+}
+
 /// Refuse redirects so the bearer token never leaves the original host.
 // TODO(Aleksandra): same-host redirects could be allowed, haven't needed it yet
 private final class APIRedirectPolicy: NSObject, URLSessionTaskDelegate {
@@ -488,12 +648,44 @@ private struct MessagePayload: Encodable {
     var promptBody: String
     var additionalPrompt: String?
     var sourceIDs: [String]
+    var mode: String
     var webSearchWire: String
 
     private enum CodingKeys: String, CodingKey {
-        case promptBody = "message", additionalPrompt = "additional_prompt", sourceIDs = "source_ids"
+        case promptBody = "message", additionalPrompt = "additional_prompt", sourceIDs = "source_ids", mode
         case webSearchWire = "web_search"
     }
+}
+
+private struct DolaTurnAccepted: Decodable, Sendable {
+    let turnID: String
+    enum CodingKeys: String, CodingKey { case turnID = "turn_id" }
+}
+
+private struct DolaTurnStatus: Decodable, Sendable {
+    let turnID: String
+    let chatID: String
+    let status: String
+    let messages: [DolaTurnMessage]
+    enum CodingKeys: String, CodingKey { case turnID = "turn_id", chatID = "chat_id", status, messages }
+}
+
+private struct DolaTurnMessage: Decodable, Sendable {
+    let role: String
+    let content: String
+}
+
+private struct DolaChatPreferencesPayload: Encodable {
+    let mode: String
+    let modelID: String? = nil
+    enum CodingKeys: String, CodingKey { case mode, modelID = "model_id" }
+}
+
+private struct DolaChatRecord: Decodable, Sendable {
+    let chatID: String
+    let mode: String
+    let modelID: String?
+    enum CodingKeys: String, CodingKey { case chatID = "chat_id", mode, modelID = "model_id" }
 }
 
 private struct ContextSource: Decodable, Sendable {

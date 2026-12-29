@@ -28,8 +28,8 @@ enum ProEntitlement {
             case .verified(let transaction):
                 let notRevoked = transaction.revocationDate == nil
                 let notExpired = transaction.expirationDate.map { $0 > Date() } ?? true
-                let isSubscription = transaction.productType == .autoRenewable
-                let isActive = notRevoked && notExpired && isSubscription
+                let grantsPro = transaction.productType == .autoRenewable || transaction.productType == .nonConsumable
+                let isActive = notRevoked && notExpired && grantsPro
                 AppDiagnosticsLog.event(
                     "entitlement source=storekit verified=true product=\(transaction.productID) type=\(transaction.productType) revoked=\(!notRevoked) expired=\(!notExpired) active=\(isActive)"
                 )
