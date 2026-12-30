@@ -908,7 +908,6 @@ struct TranslateSelectionView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Palette.canvasView.ignoresSafeArea())
         // System language-pack download sheet; LanguagePackGate asks for it when a pair is downloadable.
-        .modifier(LanguagePackPromptHost())
         .confirmationDialog(
             String(format: String(localized: "%@ isn’t downloaded"), String(localized: String.LocalizationValue(languagePackOffer?.name ?? ""))),
             isPresented: languagePackOfferShown, titleVisibility: .visible, presenting: languagePackOffer
@@ -1127,18 +1126,25 @@ struct TranslateSelectionView: View {
             if route != .online, #available(iOS 18.0, *), let source, source != locale.id {
                 let status = await LanguageAvailability().status(
                     from: Locale.Language(identifier: source), to: Locale.Language(identifier: locale.id))
-                if status == .supported {
+                // The quick selection sheet never downloads (its result lives in the sheet); it uses online or reports.
+                if status == .supported, snapshot != nil {
                     if route == .automatic, onlineServesTarget {
                         AppDiagnosticsLog.event("page-translate offer source=\(source) target=\(locale.id)")
                         languagePackOffer = locale
                         return
                     }
-                    progressText = String(localized: "Downloading language…")
-                    let granted = await LanguagePackGate.shared.requestPack(source: source, target: locale.id)
+                    // The system download UI is a remote scene controller: presenting it from this sheet (detents,
+                    // edge-attach config) crashes in _setSheetConfiguration. Queue it, close the sheet once, and let
+                    // the browser root present it after the sheet's onDismiss.
+                    LanguagePackGate.shared.queuePack(source: source, target: locale.id)
+                    handOffToPageBar()
+                    let granted = await LanguagePackGate.shared.awaitPack()
                     AppDiagnosticsLog.event("page-translate language-pack source=\(source) target=\(locale.id) granted=\(granted)")
                     // Closing the system download sheet means "not now": no silent online fallback.
-                    guard granted, !Task.isCancelled else { return }
-                    progressText = String(localized: "Translating…")
+                    guard granted, !Task.isCancelled else {
+                        webLane.pageTranslationBar = nil
+                        return
+                    }
                 }
             }
             do {
@@ -1178,16 +1184,19 @@ struct TranslateSelectionView: View {
                     try await finishTranslation(plan.assemble(cached), target: locale.id, contextID: contextID)
                     return
                 }
-                // Same gate as before (online page translation needs Pro). For a non-Pro user the translate sheet
-                // closes first, so the paywall is presented from the live browser instead of a dismissing sheet.
+                // Online translation needs Pro (as in HEAD). For a non-Pro user the paywall is shown from the browser
+                // only after this sheet has fully dismissed (sheet onDismiss), never over a dismissing sheet.
                 await vault.syncProEntitlement()
                 if vault.launchScenario == nil, !vault.proEntitlementActive {
-                    AppDiagnosticsLog.event("page-translate gate pro=false closing-sheet-for-paywall")
-                    if !handedOffToPageBar {
-                        handedOffToPageBar = true  // keeps onDisappear from cancelling this task
+                    AppDiagnosticsLog.event("page-translate gate pro=false sheet-open=\(!handedOffToPageBar)")
+                    if handedOffToPageBar {
+                        webLane.pageTranslationBar = nil
+                        vault.presentProPaywall()
+                    } else {
+                        TranslationPaywallRelay.armed = true
                         dismiss()
                     }
-                    try? await Task.sleep(for: .milliseconds(450))
+                    return
                 }
                 guard await vault.requireServerSubscription(feature: "page-translation") else {
                     if snapshot != nil, handedOffToPageBar { webLane.pageTranslationBar = nil }
@@ -1384,27 +1393,49 @@ private enum PageAIColors {
 @MainActor @Observable
 final class LanguagePackGate {
     static let shared = LanguagePackGate()
+    /// Published only once no sheet is on screen; the root .translationTask reacts to it.
     private(set) var pendingPair: TranslationSession.Configuration?
+    @ObservationIgnored private var queuedPair: TranslationSession.Configuration?
     @ObservationIgnored private var waiter: CheckedContinuation<Bool, Never>?
+    @ObservationIgnored private var settledOutcome: Bool?
 
-    func requestPack(source: String, target: String) async -> Bool {
+    /// Remembers the pair; the download UI appears after the translate sheet has fully dismissed.
+    func queuePack(source: String, target: String) {
         settle(false)
-        return await withCheckedContinuation { continuation in
-            waiter = continuation
-            pendingPair = TranslationSession.Configuration(
-                source: Locale.Language(identifier: source), target: Locale.Language(identifier: target))
+        settledOutcome = nil
+        queuedPair = TranslationSession.Configuration(
+            source: Locale.Language(identifier: source), target: Locale.Language(identifier: target))
+    }
+
+    func awaitPack() async -> Bool {
+        if let settledOutcome {
+            self.settledOutcome = nil
+            return settledOutcome
         }
+        return await withCheckedContinuation { continuation in waiter = continuation }
+    }
+
+    /// Called from the browser root's sheet onDismiss.
+    func sheetDidDismiss() {
+        guard let queuedPair else { return }
+        self.queuedPair = nil
+        pendingPair = queuedPair
     }
 
     func settle(_ granted: Bool) {
-        waiter?.resume(returning: granted)
+        if let waiter {
+            waiter.resume(returning: granted)
+        } else if queuedPair != nil || pendingPair != nil {
+            settledOutcome = granted
+        }
         waiter = nil
+        queuedPair = nil
         pendingPair = nil
     }
 }
 
 /// Hosts the .translationTask that lets iOS present its language download sheet.
-private struct LanguagePackPromptHost: ViewModifier {
+struct LanguagePackPromptHost: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
             content.modifier(LanguagePackPromptTask())
@@ -1429,5 +1460,16 @@ private struct LanguagePackPromptTask: ViewModifier {
             }
             await MainActor.run { LanguagePackGate.shared.settle(granted) }
         }
+    }
+}
+
+/// Hands the Pro paywall from the closing translate sheet to the browser screen (fired in the sheet's onDismiss).
+@MainActor
+enum TranslationPaywallRelay {
+    static var armed = false
+
+    static func consume() -> Bool {
+        defer { armed = false }
+        return armed
     }
 }

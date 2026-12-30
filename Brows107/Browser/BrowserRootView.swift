@@ -108,6 +108,8 @@ struct BrowserRootView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 if !webLane.showFind { keyboardVisible = false }
             }
+            // Apple language download UI is presented from here, never from inside a sheet.
+            .modifier(LanguagePackPromptHost())
             // full screen on purpose, it has its own chrome
             .fullScreenCover(isPresented: searchCover, onDismiss: { vault.drainModalQueue() }) {
                 AddressSearchView(initialText: omniboxDraft)
@@ -135,7 +137,11 @@ struct BrowserRootView: View {
                 DocumentView()
             }
             // presented as a sheet
-            .sheet(item: sheetPresentation, onDismiss: { vault.drainModalQueue() }) { item in
+            .sheet(item: sheetPresentation, onDismiss: {
+                vault.drainModalQueue()
+                if #available(iOS 18.0, *) { LanguagePackGate.shared.sheetDidDismiss() }
+                if TranslationPaywallRelay.consume() { vault.presentProPaywall() }
+            }) { item in
                 switch item {
                 // tabs
                 case .tabs: TabsView()
