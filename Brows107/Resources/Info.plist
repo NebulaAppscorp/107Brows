@@ -66,6 +66,8 @@
 		<string>week_3.99</string>
 		<string>year_29.99</string>
 	</array>
+	<key>SupportEmail</key>
+	<string>hiltonymkuhlmanmqi70@gmail.com</string>
 	<key>TokenProductIDs</key>
 	<array>
 		<string>tokens_200_1.99</string>
@@ -73,8 +75,6 @@
 		<string>tokens_1000_3.99</string>
 		<string>tokens_2000_5.99</string>
 	</array>
-	<key>SupportEmail</key>
-	<string>hiltonymkuhlmanmqi70@gmail.com</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

@@ -270,7 +270,6 @@ struct SitePanelView: View {
                         }  
                         vault.writeShieldPrefs()
                         self.webLane.refreshShieldScripts()
-                        self.webLane.liveWebView?.reload()
                     })
             )
             .padding(.horizontal, 16).frame(height: 50)

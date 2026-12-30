@@ -82,7 +82,9 @@
             ReferencedContainer = "container:Brows107.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <StoreKitConfigurationFileReference identifier="../../Brows107/Resources/BreezeAI.storekit" />
+      <StoreKitConfigurationFileReference
+         identifier = "../../Brows107/Resources/BreezeAI.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

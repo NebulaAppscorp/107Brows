@@ -912,12 +912,42 @@ final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerD
     private let synthesizer = AVSpeechSynthesizer()
     private var utteranceOffset = 0
     private var restarting = false
+    /// True while Listen holds a .playback session it set up itself (so it plays with the silent switch on).
+    private var holdsSpokenAudioSession = false
 
     static let speeds: [Float] = [0.75, 1, 1.25, 1.5, 2]
 
     override init() {
         super.init()
         synthesizer.delegate = self
+        // Speak through our own AVAudioSession so the .playback category below applies to Listen.
+        synthesizer.usesApplicationAudioSession = true
+    }
+
+    /// The default session category obeys the ring/silent switch; .playback + .spokenAudio does not.
+    /// A running voice chat or dictation (.playAndRecord) already plays through the switch, so it is left alone.
+    private func claimSpokenAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        guard session.category != .playAndRecord else { return }
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+            try session.setActive(true)
+            holdsSpokenAudioSession = true
+        } catch {
+            AppDiagnosticsLog.failure("listen audio-session claim failed error=\(error.localizedDescription)")
+        }
+    }
+
+    /// Hands audio back to other apps once Listen is really done (not on pause or speed change).
+    private func releaseSpokenAudioSession() {
+        guard holdsSpokenAudioSession else { return }
+        holdsSpokenAudioSession = false
+        Task.detached(priority: .utility) {
+            // Only drop the session if nobody switched it to voice chat / dictation meanwhile.
+            let session = AVAudioSession.sharedInstance()
+            guard session.category == .playback else { return }
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     var listenVisible: Bool { listenState != .idle }
@@ -972,6 +1002,7 @@ final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerD
         utterance.voice = AVSpeechSynthesisVoice(language: language) ?? AVSpeechSynthesisVoice(language: "en-US")
         utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * speed)
         isSpeaking = true
+        claimSpokenAudioSession()
         synthesizer.speak(utterance)
     }
 
@@ -985,6 +1016,7 @@ final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerD
     func resumeListening() {
         switch listenState {
         case .paused:
+            claimSpokenAudioSession()
             synthesizer.continueSpeaking()
             listenState = .playing
             isSpeaking = true
@@ -1036,6 +1068,7 @@ final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerD
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
+        releaseSpokenAudioSession()
         if listenState == .playing || listenState == .paused { listenState = .finished }
     }
 
@@ -1058,6 +1091,7 @@ final class NativeSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerD
                 self.spokenCharacters = self.totalCharacters
                 self.listenState = .finished
             }
+            if !self.synthesizer.isSpeaking { self.releaseSpokenAudioSession() }
         }
     }
 

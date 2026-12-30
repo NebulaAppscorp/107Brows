@@ -52,6 +52,7 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
     @ObservationIgnored private var findSavedKeyboardDismissMode: UIScrollView.KeyboardDismissMode?
     let selectedTextSpeech = NativeSpeechPlayer()
 
+    @ObservationIgnored private var shieldRulesRefresh: Task<Void, Never>?
     var liveWebView: WKWebView? { focusedTabKey.flatMap { pageSurfaces[$0] } }
 
     // Returns the web view for a tab, creating it on first use.
@@ -186,6 +187,8 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
 
     // Re-applies the blocking rules after settings change.
     func refreshShieldScripts(_ hostName: WKWebView? = nil, completion: (() -> Void)? = nil) {
+        // A settings change (no explicit web view) must also reload the visible page so the rules take effect.
+        let reloadsVisiblePage = hostName == nil
         guard let vaultRef else {
             completion?()
             return
@@ -195,7 +198,8 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
         let blockTrackers = vaultRef.shieldTrackers
         let blockRedirects = vaultRef.shieldRedirects
         let exceptions = vaultRef.shieldExceptions
-        Task {
+        shieldRulesRefresh?.cancel()
+        shieldRulesRefresh = Task {
             for hostedWebView in webViewBatch {
                 let pageHost = hostedWebView.url?.host ?? ""
                 let shieldEngaged = !exceptions.contains(pageHost) && !ContentBlockerEngine.isPageSafelisted(pageHost)
@@ -206,6 +210,10 @@ final class WebSession: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownload
                     blockRedirects: blockRedirects,
                     shieldEngaged: shieldEngaged
                 )
+            }
+            if reloadsVisiblePage, !Task.isCancelled, let visiblePage = liveWebView, visiblePage.url != nil {
+                AppDiagnosticsLog.event("adshield reload ads=\(blockAds) trackers=\(blockTrackers)")
+                visiblePage.reload()
             }
             completion?()
         }

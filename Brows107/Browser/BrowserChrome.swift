@@ -334,13 +334,20 @@ struct BrowserBottomBar: View {
     var onTabs: () -> Void
     var onProtection: () -> Void
 
+    // Controls stay solid white with dark glyphs in every mode (private included) so busy pages never hide them.
     var body: some View {
+        // The shield sits inside the bar's own frame: on iOS 26 safeAreaBar only hit-tests within its bounds,
+        // so the old offset overlay was drawn above the bar but its taps fell through to the page.
+        VStack(alignment: .trailing, spacing: 4) {
+        if showsAdBlock {
+            adShieldButton.padding(.trailing, 16)
+        }
         HStack(spacing: 0) {
             HStack(spacing: 0) {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                         .font(.ui(17, weight: .semibold))
-                        .foregroundStyle(canStepBack ? (isPrivate ? Color.white : Color.black) : Palette.rgb(0xBFBFBF))
+                        .foregroundStyle(canStepBack ? Color.black : Palette.rgb(0xBFBFBF))
                         .frame(width: 45, height: 48)
                         .contentShape(Rectangle())
                 }
@@ -350,14 +357,14 @@ struct BrowserBottomBar: View {
                 Button(action: onForward) {
                     Image(systemName: "chevron.right")
                         .font(.ui(17, weight: .semibold))
-                        .foregroundStyle(canStepForward ? (isPrivate ? Color.white : Color.black) : Palette.rgb(0xBFBFBF))
+                        .foregroundStyle(canStepForward ? Color.black : Palette.rgb(0xBFBFBF))
                         .frame(width: 45, height: 48)
                         .contentShape(Rectangle())
                 }
                 .disabled(!canStepForward)
                 .accessibilityLabel("Forward")
             }
-            .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Capsule())
+            .background(Color.white, in: Capsule())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
             .frame(width: 90, height: 48)
 
@@ -367,7 +374,7 @@ struct BrowserBottomBar: View {
                 Button(action: onMenu) {
                     Image(systemName: "line.3.horizontal")
                         .font(.ui(16, weight: .medium))
-                        .foregroundStyle(isPrivate ? Color.white : Color.black)
+                        .foregroundStyle(Color.black)
                         .frame(width: 34, height: 48)
                         .contentShape(Rectangle())
                 }
@@ -376,7 +383,7 @@ struct BrowserBottomBar: View {
                 .accessibilityIdentifier("browser.menu")
 
                 NativeAddressField(
-                    headingText: addressTitle, addressSpinner: addressSpinner, isPrivate: isPrivate, isDark: false,
+                    headingText: addressTitle, addressSpinner: addressSpinner, isPrivate: false, isDark: false,
                     showsShield: false, usesOpaqueFill: true, activate: onAddress
                 )
                 .frame(maxWidth: .infinity)
@@ -385,7 +392,7 @@ struct BrowserBottomBar: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 50)
-            .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Capsule())
+            .background(Color.white, in: Capsule())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
 
             Spacer().frame(width: 5)
@@ -411,37 +418,36 @@ struct BrowserBottomBar: View {
             Button(action: onTabs) {
                 Image(systemName: "square.on.square")
                     .font(.ui(17, weight: .medium))
-                    .foregroundStyle(isPrivate ? Color.white : Color.black)
+                    .foregroundStyle(Color.black)
                     .frame(width: 50, height: 50)
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Circle())
+            .background(Color.white, in: Circle())
             .shadow(color: Color.black.opacity(0.10), radius: 8, y: 3)
             .accessibilityLabel("Tabs")
             .accessibilityIdentifier("browser.tabs")
         }
-        .overlay(alignment: .topTrailing) {
-            if showsAdBlock {
-                Button(action: onProtection) {
-                    Image(systemName: "shield")
-                        .font(.ui(16, weight: .medium))
-                        .foregroundStyle(Palette.brandInk)
-                        .frame(width: 50, height: 50)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .background(isPrivate ? Palette.rgb(0x999999).opacity(0.17) : Color.white, in: Circle())
-                .shadow(color: Color.black.opacity(0.12), radius: 8, y: 3)
-                .accessibilityLabel("Ad blocking")
-                .accessibilityIdentifier("browser.adblock")
-                .offset(x: -16, y: -54)
-            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
+    }
+
+    private var adShieldButton: some View {
+        Button(action: onProtection) {
+            Image(systemName: "shield")
+                .font(.ui(16, weight: .medium))
+                .foregroundStyle(Palette.brandInk)
+                .frame(width: 50, height: 50)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .background(Color.white, in: Circle())
+        .shadow(color: Color.black.opacity(0.12), radius: 8, y: 3)
+        .accessibilityLabel("Ad blocking")
+        .accessibilityIdentifier("browser.adblock")
     }
 }
 

@@ -78,6 +78,63 @@ extension VoiceDictationRuntime {
         }  
     }
 
+    // Installs realtime voice tap outside @MainActor so Swift 6 never injects a main-queue assertion into CoreAudio's callback.
+    nonisolated static func installRealtimeTap(
+        on input: AVAudioInputNode,
+        pcmFormat: AVAudioFormat,
+        onAudioData: @escaping @Sendable (Data, Float) -> Void
+    ) {
+        let pipe = RealtimeMicPipe()
+        // nil format: take whatever the voice-processing unit delivers (it may be 48 kHz or several channels).
+        input.installTap(onBus: 0, bufferSize: 1_024, format: nil) { buffer, _ in
+            if pipe.converter?.inputFormat != buffer.format {
+                pipe.converter = AVAudioConverter(from: buffer.format, to: pcmFormat)
+                pipe.converter?.downmix = true
+            }
+            guard let converter = pipe.converter,
+                let converted = convertPCMBuffer(buffer, using: converter, format: pcmFormat),
+                let samples = converted.int16ChannelData?.pointee
+            else { return }
+            let frames = Int(converted.frameLength)
+            var power: Double = 0
+            for index in 0..<frames {
+                let sample = Double(samples[index]) / 32_768
+                power += sample * sample
+            }
+            let level = frames > 0 ? Float((power / Double(frames)).squareRoot()) : 0
+            let data = Data(bytes: samples, count: frames * MemoryLayout<Int16>.size)
+            onAudioData(data, level)
+        }
+    }
+
+    nonisolated static func convertPCMBuffer(
+        _ buffer: AVAudioPCMBuffer, using converter: AVAudioConverter, format: AVAudioFormat
+    ) -> AVAudioPCMBuffer? {
+        let inputRate = buffer.format.sampleRate
+        guard inputRate.isFinite, inputRate > 0, format.sampleRate.isFinite, format.sampleRate > 0,
+            buffer.frameLength > 0
+        else { return nil }
+        let estimatedCapacity = Double(buffer.frameLength) * format.sampleRate / inputRate + 32
+        guard estimatedCapacity.isFinite, estimatedCapacity > 0,
+            estimatedCapacity <= Double(UInt32.max)
+        else { return nil }
+        let capacity = AVAudioFrameCount(estimatedCapacity)
+        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        var supplied = false
+        var conversionError: NSError?
+        let status = converter.convert(to: output, error: &conversionError) { _, inputStatus in
+            if supplied {
+                inputStatus.pointee = .noDataNow
+                return nil
+            }
+            supplied = true
+            inputStatus.pointee = .haveData
+            return buffer
+        }
+        guard status != .error, conversionError == nil, output.frameLength > 0 else { return nil }
+        return output
+    }
+
 
     // Starts recognition task
     nonisolated static func startRecognitionTask(
@@ -355,6 +412,8 @@ final class DolaRealtimeAudioClient: ObservableObject {
         receiveTask = nil
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil
+        socketSession?.invalidateAndCancel()
+        socketSession = nil
     }
 
     private let sampleRate = 24_000.0
@@ -365,15 +424,27 @@ final class DolaRealtimeAudioClient: ObservableObject {
     private var converter: AVAudioConverter?
     private var pcmFormat: AVAudioFormat?
     private var socketSession: URLSession?
+    /// Barge-in bookkeeping: which assistant audio item is playing and where it sits on the player timeline.
+    private var replyResponseActive = false
+    private var spokenReplyItemID: String?
+    private var spokenReplyStartSample: AVAudioFramePosition = 0
+    private var queuedReplyEndSample: AVAudioFramePosition = 0
+    private var micLevelPeak: Float = 0
+    private var micLevelChunks = 0
+    private var micLevelLoggedAt = Date.distantPast
+    private var engineChangeObserver: NSObjectProtocol?
 
     func connect(using session: DolaRealtimeSession) async throws {
         lastSession = session
         wantsConnection = true
+        VoiceDictation.shared.stop()
         let microphoneAllowed = await VoiceDictationRuntime.requestMicrophonePermission()
+        guard !Task.isCancelled, wantsConnection else { return }
         guard microphoneAllowed else { throw RealtimeVoiceError.microphoneDenied }
         try activateAudioSession()
 
         try await openSocket(using: session)
+        guard !Task.isCancelled, wantsConnection else { return }
         try startAudioEngine()
         phase = .listening
         receiveTask = Task { [weak self] in await self?.receiveEvents() }
@@ -387,7 +458,6 @@ final class DolaRealtimeAudioClient: ObservableObject {
         var request = URLRequest(url: socketURL)
         request.timeoutInterval = 30
         request.setValue("Bearer \(session.clientSecret)", forHTTPHeaderField: "Authorization")
-        request.setValue("realtime=v1", forHTTPHeaderField: "OpenAI-Beta")
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.urlCache = nil
@@ -426,6 +496,10 @@ final class DolaRealtimeAudioClient: ObservableObject {
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
         player?.stop()
+        if let engineChangeObserver { NotificationCenter.default.removeObserver(engineChangeObserver) }
+        engineChangeObserver = nil
+        spokenReplyItemID = nil
+        replyResponseActive = false
         engine = nil
         player = nil
         converter = nil
@@ -450,62 +524,71 @@ final class DolaRealtimeAudioClient: ObservableObject {
         let engine = AVAudioEngine()
         let player = AVAudioPlayerNode()
         let input = engine.inputNode
+        // Voice processing (AEC) must be switched on before the graph is wired; it takes the engine's own
+        // output as the echo reference, so the assistant's voice from the speaker is not sent back as user speech.
+        do {
+            try input.setVoiceProcessingEnabled(true)
+        } catch {
+            AppDiagnosticsLog.failure("voice-mic voice-processing unavailable error=\(error.localizedDescription)")
+        }
         let inputFormat = input.outputFormat(forBus: 0)
+        AppDiagnosticsLog.event(
+            "voice-mic input rate=\(Int(inputFormat.sampleRate)) channels=\(inputFormat.channelCount) aec=\(input.isVoiceProcessingEnabled)")
         guard inputFormat.sampleRate.isFinite, inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
             throw APIError.unavailable
         }
         guard let pcmFormat = AVAudioFormat(
-            commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: false),
-            let converter = AVAudioConverter(from: inputFormat, to: pcmFormat)
+            commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: false)
         else { throw APIError.unavailable }
 
         engine.attach(player)
         engine.connect(player, to: engine.mainMixerNode, format: pcmFormat)
-        input.installTap(onBus: 0, bufferSize: 1_024, format: inputFormat) { [weak self] buffer, _ in
-            guard let self, let converted = self.convert(buffer, using: converter, format: pcmFormat),
-                let samples = converted.int16ChannelData?.pointee
-            else { return }
-            let data = Data(bytes: samples, count: Int(converted.frameLength) * MemoryLayout<Int16>.size)
-            Task { @MainActor [weak self] in await self?.sendAudio(data) }
+        VoiceDictationRuntime.installRealtimeTap(on: input, pcmFormat: pcmFormat) { [weak self] data, level in
+            Task { @MainActor [weak self] in await self?.sendAudio(data, level: level) }
         }
         engine.prepare()
-        try engine.start()
+        do {
+            try engine.start()
+        } catch {
+            input.removeTap(onBus: 0)
+            throw error
+        }
         player.play()
         self.engine = engine
         self.player = player
-        self.converter = converter
         self.pcmFormat = pcmFormat
-    }
-
-    private nonisolated func convert(
-        _ buffer: AVAudioPCMBuffer, using converter: AVAudioConverter, format: AVAudioFormat
-    ) -> AVAudioPCMBuffer? {
-        let inputRate = buffer.format.sampleRate
-        guard inputRate.isFinite, inputRate > 0, format.sampleRate.isFinite, format.sampleRate > 0,
-            buffer.frameLength > 0
-        else { return nil }
-        let estimatedCapacity = Double(buffer.frameLength) * format.sampleRate / inputRate + 32
-        guard estimatedCapacity.isFinite, estimatedCapacity > 0,
-            estimatedCapacity <= Double(UInt32.max)
-        else { return nil }
-        let capacity = AVAudioFrameCount(estimatedCapacity)
-        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
-        var supplied = false
-        var conversionError: NSError?
-        let status = converter.convert(to: output, error: &conversionError) { _, inputStatus in
-            if supplied {
-                inputStatus.pointee = .noDataNow
-                return nil
-            }
-            supplied = true
-            inputStatus.pointee = .haveData
-            return buffer
+        queuedReplyEndSample = 0
+        // Route changes (AirPods, speaker) stop the engine; start it again so the mic and the voice keep flowing.
+        engineChangeObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.restartEngineAfterRouteChange() }
         }
-        guard status != .error, conversionError == nil, output.frameLength > 0 else { return nil }
-        return output
     }
 
-    private func sendAudio(_ data: Data) async {
+    private func restartEngineAfterRouteChange() {
+        guard let engine, wantsConnection, !engine.isRunning else { return }
+        do {
+            try engine.start()
+            player?.play()
+            queuedReplyEndSample = 0
+            spokenReplyItemID = nil
+            AppDiagnosticsLog.event("voice-mic engine restarted after route change")
+        } catch {
+            AppDiagnosticsLog.failure("voice-mic engine restart failed error=\(error.localizedDescription)")
+        }
+    }
+
+    private func sendAudio(_ data: Data, level: Float) async {
+        micLevelPeak = max(micLevelPeak, level)
+        micLevelChunks += 1
+        if Date().timeIntervalSince(micLevelLoggedAt) >= 1 {
+            AppDiagnosticsLog.event(
+                "voice-mic level peak-rms=\(String(format: "%.4f", micLevelPeak)) chunks=\(micLevelChunks) muted=\(isMuted) speaking=\(phase == .speaking)")
+            micLevelPeak = 0
+            micLevelChunks = 0
+            micLevelLoggedAt = Date()
+        }
         guard socket != nil, !data.isEmpty, !isMuted, !isReconnecting else { return }
         try? await send([
             "type": "input_audio_buffer.append",
@@ -550,11 +633,11 @@ final class DolaRealtimeAudioClient: ObservableObject {
         switch type {
         case "input_audio_buffer.speech_started":
             // Let the user interrupt the assistant instead of hearing queued audio.
-            player?.stop()
-            player?.play()
+            interruptReplyForUser()
             latestUserText = ""
             phase = .listening
         case "response.created":
+            replyResponseActive = true
             latestAssistantText = ""
             phase = .thinking
         case "response.output_audio_transcript.delta":
@@ -565,9 +648,12 @@ final class DolaRealtimeAudioClient: ObservableObject {
             latestAssistantText = text
             appendTurn(role: "assistant", content: text)
         case "response.output_audio.delta":
-            if let encoded = event["delta"] as? String, let bytes = Data(base64Encoded: encoded) { play(bytes) }
+            if let encoded = event["delta"] as? String, let bytes = Data(base64Encoded: encoded) {
+                play(bytes, itemID: event["item_id"] as? String)
+            }
             phase = .speaking
         case "response.done":
+            replyResponseActive = false
             phase = .listening
         case "conversation.item.input_audio_transcription.delta":
             if let delta = event["delta"] as? String { latestUserText += delta }
@@ -576,7 +662,15 @@ final class DolaRealtimeAudioClient: ObservableObject {
             latestUserText = text
             appendTurn(role: "user", content: text)
         case "error":
-            let detail = (event["error"] as? [String: Any])?["message"] as? String
+            let failure = event["error"] as? [String: Any]
+            let detail = failure?["message"] as? String
+            let code = failure?["code"] as? String ?? ""
+            // A cancel/truncate that raced with the end of the reply is harmless; keep the call going.
+            if code.contains("cancel") || code.contains("truncat") || (detail ?? "").lowercased().contains("truncat") {
+                AppDiagnosticsLog.event("voice-gate ignored server error code=\(code)")
+                return
+            }
+            AppDiagnosticsLog.failure("voice-gate server error code=\(code)")
             phase = .failed(detail ?? String(localized: "The voice service returned an error."))
         default:
             break
@@ -589,7 +683,7 @@ final class DolaRealtimeAudioClient: ObservableObject {
         turns.append(DolaRealtimeTurn(role: role, content: content))
     }
 
-    private func play(_ data: Data) {
+    private func play(_ data: Data, itemID: String?) {
         guard let player, let pcmFormat, data.count >= MemoryLayout<Int16>.size else { return }
         let frameCount = data.count / MemoryLayout<Int16>.size
         guard let buffer = AVAudioPCMBuffer(pcmFormat: pcmFormat, frameCapacity: AVAudioFrameCount(frameCount)),
@@ -600,7 +694,45 @@ final class DolaRealtimeAudioClient: ObservableObject {
             memcpy(target, baseAddress, frameCount * MemoryLayout<Int16>.size)
         }
         buffer.frameLength = AVAudioFrameCount(frameCount)
+        queuedReplyEndSample = max(queuedReplyEndSample, playedReplySample())
+        if let itemID, itemID != spokenReplyItemID {
+            spokenReplyItemID = itemID
+            spokenReplyStartSample = queuedReplyEndSample
+        }
+        queuedReplyEndSample += AVAudioFramePosition(frameCount)
         player.scheduleBuffer(buffer)
+    }
+
+    /// Samples of reply audio the player has rendered since it was last (re)started.
+    private func playedReplySample() -> AVAudioFramePosition {
+        guard let player, let nodeTime = player.lastRenderTime, let playerTime = player.playerTime(forNodeTime: nodeTime)
+        else { return 0 }
+        return max(0, playerTime.sampleTime)
+    }
+
+    /// Barge-in: silence the reply right away and tell the server how much of it the user actually heard.
+    private func interruptReplyForUser() {
+        let heardSamples = playedReplySample()
+        let stillAudible = spokenReplyItemID != nil && heardSamples < queuedReplyEndSample
+        player?.stop()
+        player?.play()
+        AppDiagnosticsLog.event("voice-gate barge-in audible=\(stillAudible) response-active=\(replyResponseActive)")
+        if replyResponseActive {
+            replyResponseActive = false
+            Task { try? await send(["type": "response.cancel"]) }
+        }
+        if stillAudible, let itemID = spokenReplyItemID {
+            let heard = min(max(0, heardSamples - spokenReplyStartSample), queuedReplyEndSample - spokenReplyStartSample)
+            let heardMilliseconds = Int(Double(heard) * 1_000 / sampleRate)
+            Task {
+                try? await send([
+                    "type": "conversation.item.truncate", "item_id": itemID, "content_index": 0,
+                    "audio_end_ms": heardMilliseconds,
+                ])
+            }
+        }
+        spokenReplyItemID = nil
+        queuedReplyEndSample = 0
     }
 }
 
@@ -614,3 +746,8 @@ private enum RealtimeVoiceError: LocalizedError {
 }
 
 // MARK: - Fonts
+
+/// Converter cache for the realtime mic tap; touched only on the audio thread.
+nonisolated final class RealtimeMicPipe: @unchecked Sendable {
+    var converter: AVAudioConverter?
+}

@@ -12,7 +12,7 @@ private enum ContentBlockerCatalog: String {
     case trackerList = "blocklist-trackers"
     case redirects = "blocklist-redirects"
 
-    var ruleListName: String { "Brows107.v4." + rawValue }
+    var ruleListName: String { "Brows107.v5." + rawValue }
 }
 
 @MainActor
@@ -229,7 +229,12 @@ enum ContentBlockerEngine {
     private static func compileRuleList(_ rulesPayload: String, ruleListName: String) async -> WKContentRuleList? {  
         // suspends here
         await withCheckedContinuation { continuation in
-            ruleStore.compileContentRuleList(forIdentifier: ruleListName, encodedContentRuleList: rulesPayload) { list, _ in
+            ruleStore.compileContentRuleList(forIdentifier: ruleListName, encodedContentRuleList: rulesPayload) { list, error in
+                if let error {
+                    AppDiagnosticsLog.failure("adshield compile failed list=\(ruleListName) error=\(error.localizedDescription)")
+                } else {
+                    AppDiagnosticsLog.event("adshield compiled list=\(ruleListName)")
+                }
                 continuation.resume(returning: list)
             }
         }
@@ -262,9 +267,13 @@ enum ContentBlockerEngine {
                 !domains.isEmpty
             else { continue }
             trigger.removeValue(forKey: "if-domain")
-            trigger["url-filter"] = urlFilter(for: domains)
-            compiledRules.append(["trigger": trigger, "action": action])
+            for domain in domains {
+                guard let filter = hostFilter(for: domain) else { continue }
+                trigger["url-filter"] = filter
+                compiledRules.append(["trigger": trigger, "action": action])
+            }
         }
+        AppDiagnosticsLog.event("adshield rules prepared list=\(named) count=\(compiledRules.count)")
         guard let payloadBytes = try? JSONSerialization.data(withJSONObject: compiledRules),
             let sanitizedRulesJSON = String(data: payloadBytes, encoding: .utf8)
         else { return nil }
@@ -281,14 +290,14 @@ enum ContentBlockerEngine {
         return try? JSONSerialization.jsonObject(with: payloadBytes) as? [[String: Any]]
     }
 
-    private static func urlFilter(for domains: [String]) -> String {
-        let escapedDomains = domains.compactMap { value -> String? in
-            let host = value.hasPrefix("*") ? String(value.dropFirst()) : value
-            let normalized = host.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
-            guard !normalized.isEmpty else { return nil }
-            return NSRegularExpression.escapedPattern(for: normalized)
-        }
-        return "^https?://(?:[A-Za-z0-9-]+\\.)*(?:\(escapedDomains.joined(separator: "|")))(?::[0-9]+)?(?:[/?#]|$)"
+    /// WebKit content rules reject regex disjunctions ("a|b"), so every blocked host gets its own url-filter.
+    private static func hostFilter(for value: String) -> String? {
+        let host = value.hasPrefix("*") ? String(value.dropFirst()) : value
+        let normalized = host.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased()
+        guard !normalized.isEmpty,
+            normalized.range(of: "^[a-z0-9.-]+$", options: .regularExpression) != nil
+        else { return nil }
+        return #"^[^:]+://+([^:/]+\.)?"# + normalized.replacingOccurrences(of: ".", with: #"\."#) + "[:/]"
     }
 
     private static var cosmeticScript: WKUserScript {

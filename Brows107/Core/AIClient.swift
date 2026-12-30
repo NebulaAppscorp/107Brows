@@ -259,23 +259,16 @@ actor AIClient: AIService {
             .compactMap { ($0?.isEmpty == false) ? $0 : nil }
             .joined(separator: "\n")
         let mergedPromptHint = promptLayers.isEmpty ? nil : promptLayers
+        // v4 no longer takes image bytes in the message itself: the photo goes to context sources first.
+        var attachedSourceIDs = sourceIDs
         if let photoJPEG {
-            var multipartDraft = MultipartBody()
-            multipartDraft.add(name: "message", value: promptText)
-            multipartDraft.add(name: "mode", value: modeWire)
-            if mode == "Advanced" { multipartDraft.add(name: "web_search", value: webLookupEnabled ? "on" : "off") }
-            if let mergedPromptHint { multipartDraft.add(name: "additional_prompt", value: mergedPromptHint) }
-            for sourceID in sourceIDs { multipartDraft.add(name: "source_ids", value: sourceID) }
-            multipartDraft.add(name: "images", filename: "photo.jpg", mime: "image/jpeg", fileBytes: photoJPEG)
-            outboundRequest.httpBody = multipartDraft.finish()
-            outboundRequest.setValue(multipartDraft.contentType, forHTTPHeaderField: "Content-Type")
-        } else {
-            let jsonEnvelope = MessagePayload(
-                promptBody: promptText, additionalPrompt: mergedPromptHint, sourceIDs: sourceIDs, mode: modeWire,
-                webSearchWire: mode == "Advanced" && webLookupEnabled ? "on" : "off")
-            outboundRequest.httpBody = try JSONEncoder().encode(jsonEnvelope)
-            outboundRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            attachedSourceIDs.append(try await stagePhotoEvidence(photoJPEG, vaultLink: vaultLink))
         }
+        let jsonEnvelope = MessagePayload(
+            promptBody: promptText, additionalPrompt: mergedPromptHint, sourceIDs: attachedSourceIDs, mode: modeWire,
+            webSearchWire: mode == "Advanced" && webLookupEnabled ? "on" : "off")
+        outboundRequest.httpBody = try JSONEncoder().encode(jsonEnvelope)
+        outboundRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let flow = photoJPEG == nil ? "chat" : "photo-search"
         AppDiagnosticsLog.event(
             "api request flow=\(flow) host=\(outboundRequest.url?.host ?? "unknown") method=POST attachment-bytes=\(photoJPEG?.count ?? 0) web-search=\(webLookupEnabled)"
@@ -310,6 +303,30 @@ actor AIClient: AIService {
             "api response flow=\(flow) chat=\(remoteChatID.suffix(8)) answer-characters=\(assistantPayload.assistantBody.count) citations=\(assistantPayload.referenceMarks?.count ?? 0)"
         )
         return assistantPayload
+    }
+
+    /// Uploads the photo to v4 context sources and returns its source id for the message.
+    private func stagePhotoEvidence(_ photoJPEG: Data, vaultLink: APIVault) async throws -> String {
+        let accessToken = try await clientAccessToken(for: vaultLink)
+        var upload = try buildV4Request(path: ["context", "sources"], vaultLink: vaultLink, accessToken: accessToken)
+        upload.httpMethod = "POST"
+        var multipartDraft = MultipartBody()
+        multipartDraft.add(name: "kind", value: "image")
+        multipartDraft.add(name: "file", filename: "photo.jpg", mime: "image/jpeg", fileBytes: photoJPEG)
+        upload.setValue(multipartDraft.contentType, forHTTPHeaderField: "Content-Type")
+        upload.httpBody = multipartDraft.finish()
+        var photoSource: ContextSource = try await performV3Decoded(upload, vaultLink: vaultLink, flow: "v4-photo-source")
+        guard UUID(uuidString: photoSource.sourceID) != nil else { throw APIError.invalidResponse }
+        // The docs allow sending the id right away; a short wait only catches an early processing failure.
+        for _ in 0..<8 where !["ready", "failed", "error", "cancelled"].contains(photoSource.status) {
+            try await Task.sleep(for: .milliseconds(1_500))
+            let pollToken = try await clientAccessToken(for: vaultLink)
+            let poll = try buildV4Request(
+                path: ["context", "sources", photoSource.sourceID], vaultLink: vaultLink, accessToken: pollToken)
+            photoSource = try await performV3Decoded(poll, vaultLink: vaultLink, flow: "v4-photo-source-poll")
+        }
+        if ["failed", "error", "cancelled"].contains(photoSource.status) { throw APIError.processing }
+        return photoSource.sourceID
     }
 
     func createRealtimeSession(remoteChatID: String, voice: String? = nil) async throws -> DolaRealtimeSession {

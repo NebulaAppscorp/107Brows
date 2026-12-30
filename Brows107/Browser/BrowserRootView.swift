@@ -65,18 +65,21 @@ struct BrowserRootView: View {
                     .padding(.bottom, keyboardVisible ? 8 : 88)
                     .zIndex(2)
                 }
-                // Site panel: compact popover floating above the toolbar, no dim.
-                // The anchor only exists while the panel is up, so an idle popover host never competes with sheets/covers.
-                if vault.modalLane == .site {
-                    Color.clear.frame(width: 1, height: 1)
-                        // small popover anchored to the control
-                        .popover(isPresented: siteCover, arrowEdge: .bottom) {
-                            SitePanelView(webLane: webLane)
-                                .presentationCompactAdaptation(.popover)
-                        }
-                        // Spacing from the design
-                        .padding(.bottom, 70)
+                // Site panel: a plain rounded card floating above the toolbar, no dim and no popover tail.
+                ZStack(alignment: .bottom) {
+                    if vault.modalLane == .site {
+                        // A tap anywhere outside the card closes it, like the popover did.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { vault.modalLane = nil }
+                        SitePanelView(webLane: webLane)
+                            .modifier(SiteShieldCardSurface())
+                            // Same spot the popover card used to occupy.
+                            .padding(.bottom, 84)
+                            .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .bottom)))
+                    }
                 }
+                .animation(.smooth(duration: 0.22), value: vault.modalLane == .site)
             }
             .onChange(of: webLane.showFind) { _, isShown in
                 if !isShown {
@@ -1101,5 +1104,24 @@ struct PageAssistBars: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: speech.listenState)
+    }
+}
+
+/// Rounded glass card for the site shield panel (replaces the native popover and its arrow).
+private struct SiteShieldCardSurface: ViewModifier {
+    private let cardShape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .clipShape(cardShape)
+                .glassEffect(.regular, in: cardShape)
+                .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+        } else {
+            content
+                .background(.regularMaterial, in: cardShape)
+                .clipShape(cardShape)
+                .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+        }
     }
 }

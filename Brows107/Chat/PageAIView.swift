@@ -844,7 +844,10 @@ struct TranslateSelectionView: View {
     }
 
     @State private var showAllLanguages = false
-    @AppStorage("translate.alwaysTranslateEnglish") private var alwaysTranslateEnglish = false
+    /// Page language: html lang first, NLLanguageRecognizer on the page text as the fallback.
+    @State private var pageLanguageCode: String?
+    /// Target waiting for the "download language or translate online" choice.
+    @State private var languagePackOffer: TranslateLocale?
     /// Whole-page translation keeps running after the sheet closes and reports through the page bar.
     @State private var handedOffToPageBar = false
     @State private var detectedSourceName: String?
@@ -853,10 +856,45 @@ struct TranslateSelectionView: View {
 
     private static let designOrder = ["es", "zh-Hans", "ru", "fr", "de"]
     private var designLocales: [TranslateLocale] {
-        Self.designOrder.compactMap { id in TranslateLocale.supported.first { $0.id == id } }
+        Self.designOrder.compactMap { id in TranslateLocale.supported.first { $0.id == id } }.filter { !isPageLanguage($0) }
     }
     private var extraLocales: [TranslateLocale] {
-        TranslateLocale.supported.filter { !Self.designOrder.contains($0.id) }
+        TranslateLocale.supported.filter { !Self.designOrder.contains($0.id) && !isPageLanguage($0) }
+    }
+
+    private func isPageLanguage(_ locale: TranslateLocale) -> Bool {
+        guard let pageLanguageCode else { return false }
+        return Self.baseLanguage(locale.id) == Self.baseLanguage(pageLanguageCode)
+    }
+
+    private static func baseLanguage(_ code: String) -> String {
+        String(code.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first ?? "")
+    }
+
+    private var alwaysTranslateCaption: String {
+        let code = pageLanguageCode ?? "en"
+        let name = Locale.current.localizedString(forLanguageCode: code)?.capitalized ?? code
+        return String(format: String(localized: "Always translate %@"), name)
+    }
+
+    /// One switch per page language; English keeps its original key.
+    private var alwaysTranslatePageLanguage: Binding<Bool> {
+        let code = Self.baseLanguage(pageLanguageCode ?? "en")
+        let key = code == "en" ? "translate.alwaysTranslateEnglish" : "translate.alwaysTranslate." + code
+        return Binding(get: { UserDefaults.standard.bool(forKey: key) }, set: { UserDefaults.standard.set($0, forKey: key) })
+    }
+
+    /// html lang wins when it is a plain language code; otherwise the recognizer decides from the text itself.
+    private func resolvePageLanguage() async {
+        var declared: String?
+        if snapshot != nil, let raw = try? await webLane.liveWebView?.evaluateJavaScript("document.documentElement.lang || ''") as? String {
+            let base = Self.baseLanguage(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+            if base.count == 2 || base.count == 3, base != "zh" { declared = base }
+        }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(String(sourceItems.joined(separator: " ").prefix(20_000)))
+        pageLanguageCode = declared ?? recognizer.dominantLanguage?.rawValue
+        detectedSourceName = pageLanguageCode.flatMap { Locale.current.localizedString(forLanguageCode: $0)?.capitalized }
     }
 
     var body: some View {
@@ -869,6 +907,18 @@ struct TranslateSelectionView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Palette.canvasView.ignoresSafeArea())
+        // System language-pack download sheet; LanguagePackGate asks for it when a pair is downloadable.
+        .modifier(LanguagePackPromptHost())
+        .confirmationDialog(
+            String(format: String(localized: "%@ isn’t downloaded"), String(localized: String.LocalizationValue(languagePackOffer?.name ?? ""))),
+            isPresented: languagePackOfferShown, titleVisibility: .visible, presenting: languagePackOffer
+        ) { offered in
+            Button("Download language") { startTranslation(to: offered, route: .downloadPack) }
+            Button("Translate online") { startTranslation(to: offered, route: .online) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("A downloaded language works offline and stays on this iPhone.")
+        }
         .presentationDetents([.height(465), .large])
         .presentationDragIndicator(.visible)
         .task {
@@ -877,16 +927,11 @@ struct TranslateSelectionView: View {
                 snapshot = await webLane.captureTranslatableTextNodes()
                 sourceItems = snapshot?.items ?? []
                 if sourceItems.isEmpty { errorText = String(localized: "No translatable text found on this page.") }
+                await resolvePageLanguage()
             } else {
                 sourceText = vault.quotedSpan ?? ""
                 sourceItems = sourceText.isEmpty ? [] : [sourceText]
             }
-        }
-        .alert("Online translation", isPresented: $showOnlineConfirmation) {
-            Button("Cancel", role: .cancel) { onlinePlan = nil }
-            Button("Translate online") { beginOnlineTranslation() }
-        } message: {
-            Text(String(format: String(localized: "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?"), Int64(onlineCost)))
         }
         .onDisappear {
             guard !handedOffToPageBar else { return }
@@ -919,11 +964,11 @@ struct TranslateSelectionView: View {
                 }
                 .padding(.top, 24)
                 HStack {
-                    Text("Always translate English")
+                    Text(alwaysTranslateCaption)
                         .font(.ui(17))
                         .foregroundStyle(.primary)
                     Spacer()
-                    Toggle("Always translate English", isOn: $alwaysTranslateEnglish)
+                    Toggle(alwaysTranslateCaption, isOn: alwaysTranslatePageLanguage)
                         .labelsHidden()
                         .tint(Palette.brandInk)
                 }
@@ -1053,7 +1098,14 @@ struct TranslateSelectionView: View {
         }
     }
 
-    private func startTranslation(to locale: TranslateLocale) {
+    /// How the user chose to translate when the language pair is downloadable but not on the device yet.
+    private enum PageTranslationRoute { case automatic, downloadPack, online }
+
+    private var languagePackOfferShown: Binding<Bool> {
+        Binding(get: { languagePackOffer != nil }, set: { if !$0 { languagePackOffer = nil } })
+    }
+
+    private func startTranslation(to locale: TranslateLocale, route: PageTranslationRoute = .automatic) {
         guard !isTranslating, !showOnlineConfirmation else { return }
         guard !sourceItems.isEmpty else { errorText = String(localized: "No translatable text found on this page."); return }
         guard let contextID, webLane.isTranslationContextCurrent(contextID), !vault.incognito else {
@@ -1065,40 +1117,57 @@ struct TranslateSelectionView: View {
         errorText = nil
         onlinePlan = nil
         isTranslating = true
-        if snapshot != nil {
-            let recognizer = NLLanguageRecognizer()
-            recognizer.processString(String(sourceItems.joined(separator: " ").prefix(20_000)))
-            detectedSourceName = recognizer.dominantLanguage.flatMap {
-                Locale.current.localizedString(forLanguageCode: $0.rawValue)?.capitalized
-            }
-        }
         progressText = String(localized: "Translating…")
-        if snapshot != nil {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(350))
-                if isTranslating, !showOnlineConfirmation { handOffToPageBar() }
-            }
-        }
         translationTask = Task { @MainActor in
             defer { if !Task.isCancelled { isTranslating = false } }
-            let recognizer = NLLanguageRecognizer()
-            recognizer.processString(sourceItems.joined(separator: " ").prefix(20_000).description)
-            let source = recognizer.dominantLanguage?.rawValue
+            if pageLanguageCode == nil { await resolvePageLanguage() }
+            let source = pageLanguageCode
+            // Downloadable but missing pair: let the user choose (download vs online) while the sheet is still up.
+            let onlineServesTarget = PageTranslationPlan.onlineLocales.contains(locale.id)
+            if route != .online, #available(iOS 18.0, *), let source, source != locale.id {
+                let status = await LanguageAvailability().status(
+                    from: Locale.Language(identifier: source), to: Locale.Language(identifier: locale.id))
+                if status == .supported {
+                    if route == .automatic, onlineServesTarget {
+                        AppDiagnosticsLog.event("page-translate offer source=\(source) target=\(locale.id)")
+                        languagePackOffer = locale
+                        return
+                    }
+                    progressText = String(localized: "Downloading language…")
+                    let granted = await LanguagePackGate.shared.requestPack(source: source, target: locale.id)
+                    AppDiagnosticsLog.event("page-translate language-pack source=\(source) target=\(locale.id) granted=\(granted)")
+                    // Closing the system download sheet means "not now": no silent online fallback.
+                    guard granted, !Task.isCancelled else { return }
+                    progressText = String(localized: "Translating…")
+                }
+            }
             do {
                 if source == locale.id, snapshot == nil {
                     try await finishTranslation(sourceItems, target: locale.id, contextID: contextID)
                     return
                 }
-                if #available(iOS 26.0, *), let source, source != locale.id {
-                    do {
-                        let results = try await translateInstalled(source: source, target: locale.id)
-                        try await finishTranslation(results, target: locale.id, contextID: contextID)
-                        return
-                    } catch is CancellationError { throw CancellationError() }
-                    catch PageTranslationError.pageChanged { throw PageTranslationError.pageChanged }
-                    catch { /* No download or partial local application. Offer the server fallback. */ }
+                if route != .online, #available(iOS 26.0, *), let source, source != locale.id {
+                    let pairStatus = await LanguageAvailability().status(
+                        from: Locale.Language(identifier: source), to: Locale.Language(identifier: locale.id))
+                    AppDiagnosticsLog.event("page-translate route source=\(source) target=\(locale.id) on-device=\(pairStatus == .installed)")
+                    if pairStatus == .installed {
+                        // On-device work is certain now: close the sheet once and report progress in the page bar.
+                        handOffToPageBar()
+                        do {
+                            let results = try await translateInstalled(source: source, target: locale.id)
+                            try await finishTranslation(results, target: locale.id, contextID: contextID)
+                            AppDiagnosticsLog.event("page-translate done mode=on-device items=\(results.count)")
+                            return
+                        } catch is CancellationError { throw CancellationError() }
+                        catch PageTranslationError.pageChanged { throw PageTranslationError.pageChanged }
+                        catch {
+                            AppDiagnosticsLog.failure("page-translate on-device failed error=\(error.localizedDescription)")
+                            // The user picked the offline language explicitly; report instead of going online.
+                            if route == .downloadPack { throw error }
+                        }
+                    }
                 }
-                guard PageTranslationPlan.onlineLocales.contains(locale.id) else {
+                guard route != .downloadPack, onlineServesTarget else {
                     throw PageTranslationError.languageNotInstalled
                 }
                 let plan = try PageTranslationPlan(sourceItems)
@@ -1109,6 +1178,17 @@ struct TranslateSelectionView: View {
                     try await finishTranslation(plan.assemble(cached), target: locale.id, contextID: contextID)
                     return
                 }
+                // Same gate as before (online page translation needs Pro). For a non-Pro user the translate sheet
+                // closes first, so the paywall is presented from the live browser instead of a dismissing sheet.
+                await vault.syncProEntitlement()
+                if vault.launchScenario == nil, !vault.proEntitlementActive {
+                    AppDiagnosticsLog.event("page-translate gate pro=false closing-sheet-for-paywall")
+                    if !handedOffToPageBar {
+                        handedOffToPageBar = true  // keeps onDisappear from cancelling this task
+                        dismiss()
+                    }
+                    try? await Task.sleep(for: .milliseconds(450))
+                }
                 guard await vault.requireServerSubscription(feature: "page-translation") else {
                     if snapshot != nil, handedOffToPageBar { webLane.pageTranslationBar = nil }
                     return
@@ -1116,31 +1196,11 @@ struct TranslateSelectionView: View {
                 try Task.checkCancellation()
                 guard webLane.isTranslationContextCurrent(contextID) else { throw PageTranslationError.pageChanged }
                 if let snapshot, !(await webLane.validatePageTranslationSnapshot(snapshot)) { throw PageTranslationError.pageChanged }
-                progressText = String(localized: "Checking translation cost…")
-                // The quote contains lengths and language codes only, not the page text.
-                let counts = Dictionary(grouping: missing, by: { $0.unicodeScalars.count }).mapValues(\.count)
-                var total = 0
-                for length in counts.keys.sorted() {
-                    try Task.checkCancellation()
-                    let price = try await vault.aiService.quotePageTranslation(characters: length, source: supportedSource, target: locale.id)
-                    let (subtotal, overflow1) = price.multipliedReportingOverflow(by: counts[length] ?? 0)
-                    let (sum, overflow2) = total.addingReportingOverflow(subtotal)
-                    guard !overflow1, !overflow2 else { throw APIError.invalidResponse }
-                    total = sum
-                }
-                try Task.checkCancellation()
-                guard webLane.isTranslationContextCurrent(contextID) else { throw PageTranslationError.pageChanged }
                 onlinePlan = plan
                 onlineSource = supportedSource
-                onlineCost = total
-                if snapshot != nil, handedOffToPageBar {
-                    // Bring the sheet back so the cost confirmation is visible.
-                    handedOffToPageBar = false
-                    webLane.pageTranslationBar = nil
-                    vault.modalLane = .translate
-                    try? await Task.sleep(for: .milliseconds(450))
-                }
-                showOnlineConfirmation = true
+                AppDiagnosticsLog.event("page-translate route online target=\(locale.id) blocks=\(missing.count)")
+                // Starts after this task returns, so its own isTranslating reset cannot clobber the online run.
+                Task { @MainActor in beginOnlineTranslation() }
             } catch is CancellationError {} catch {
                 handleTranslationError(error)
             }
@@ -1209,9 +1269,11 @@ struct TranslateSelectionView: View {
                     webLane.rememberPageTranslation(value, text: text, source: source, target: target, contextID: contextID)
                 }
                 try await finishTranslation(plan.assemble(translated), target: target, contextID: contextID)
+                AppDiagnosticsLog.event("page-translate done mode=online blocks=\(missing.count)")
                 onlinePlan = nil
             } catch is CancellationError {} catch {
                 // Completed blocks are cached for this document. Never automatically replay a billable request.
+                AppDiagnosticsLog.failure("page-translate online failed error=\(String(describing: error))")
                 handleTranslationError(error, online: true)
             }
         }
@@ -1314,4 +1376,58 @@ private enum PageAIColors {
             $0.userInterfaceStyle == .dark
                 ? .secondarySystemFill : UIColor(red: 243 / 255, green: 245 / 255, blue: 249 / 255, alpha: 1)
         })
+}
+
+/// Bridges an async "please download this pair" request to the SwiftUI .translationTask host,
+/// so iOS shows its own language download sheet instead of the app failing silently.
+@available(iOS 18.0, *)
+@MainActor @Observable
+final class LanguagePackGate {
+    static let shared = LanguagePackGate()
+    private(set) var pendingPair: TranslationSession.Configuration?
+    @ObservationIgnored private var waiter: CheckedContinuation<Bool, Never>?
+
+    func requestPack(source: String, target: String) async -> Bool {
+        settle(false)
+        return await withCheckedContinuation { continuation in
+            waiter = continuation
+            pendingPair = TranslationSession.Configuration(
+                source: Locale.Language(identifier: source), target: Locale.Language(identifier: target))
+        }
+    }
+
+    func settle(_ granted: Bool) {
+        waiter?.resume(returning: granted)
+        waiter = nil
+        pendingPair = nil
+    }
+}
+
+/// Hosts the .translationTask that lets iOS present its language download sheet.
+private struct LanguagePackPromptHost: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.modifier(LanguagePackPromptTask())
+        } else {
+            content
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct LanguagePackPromptTask: ViewModifier {
+    @State private var gate = LanguagePackGate.shared
+
+    func body(content: Content) -> some View {
+        content.translationTask(gate.pendingPair) { session in
+            let granted: Bool
+            do {
+                try await session.prepareTranslation()
+                granted = true
+            } catch {
+                granted = false
+            }
+            await MainActor.run { LanguagePackGate.shared.settle(granted) }
+        }
+    }
 }

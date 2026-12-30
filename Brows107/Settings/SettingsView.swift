@@ -57,7 +57,6 @@ struct SettingsView: View {
                                         Text(subscriptionStatusCaption)
                                             .font(.ui(17)).browsExactLineHeight(22)
                                             .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
-                                        Spacer(minLength: 0)
                                         if true {
                                             Image(systemName: "chevron.right").font(.ui(13, weight: .regular))
                                                 .foregroundStyle(Color(uiColor: .tertiaryLabel))
@@ -102,6 +101,17 @@ struct SettingsView: View {
                                 } label: {
                                     settingsRowContent("AI assistant", iconName: "bubble.left", trailing: true)
                                 }.buttonStyle(.plain)
+                                settingsDivider
+                                // Same switch as the browser shield sheet: both bind to vault.shieldAds.
+                                Toggle(isOn: $vault.shieldAds) {
+                                    HStack(spacing: 10) {
+                                        settingsIcon("shield.lefthalf.filled")
+                                        Text("Block ads").font(.ui(17)).browsExactLineHeight(22).foregroundStyle(.primary)
+                                    }
+                                }
+                                .tint(Palette.brandInk)
+                                .padding(.horizontal, 16).frame(height: 54)
+                                .accessibilityIdentifier("settings.adblock")
                             }
                         }
                         // Appearance is hidden in the design (4287:35675–35677); the app stays light.
@@ -177,6 +187,10 @@ struct SettingsView: View {
             .onChange(of: vault.chromeTheme) { _, _ in vault.writeShieldPrefs() }
             // follow the value, not the action
             .onChange(of: vault.queryEngine) { _, _ in vault.writeShieldPrefs() }
+            .onChange(of: vault.shieldAds) { _, _ in
+                vault.writeShieldPrefs()
+                webLane.refreshShieldScripts()
+            }
             .sheet(item: Binding(get: { vault.policySheet }, set: { vault.policySheet = $0 })) { sheet in
                 LegalWebSheet(sheetHeading: sheet.sheetHeading, policyURL: sheet.policyURL)
             }

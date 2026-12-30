@@ -9,8 +9,15 @@ import ApphudSDK
 import StoreKit
 
 enum ProEntitlement {
+    /// TEMP: subscription check is off for testing. Set to false before release.
+    static let bypassSubscriptionCheck = true
+
     @MainActor
     static func isSubscribed() async -> Bool {
+        if bypassSubscriptionCheck {
+            AppDiagnosticsLog.event("entitlement bypassed (bypassSubscriptionCheck=true)")
+            return true
+        }
         let bundleID = Bundle.main.bundleIdentifier ?? "unknown"
         if !ApphudBootstrap.isRunningAlternateBundle {
             let apphudActive = Apphud.hasActiveSubscription()

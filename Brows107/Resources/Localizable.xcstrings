@@ -395,6 +395,9 @@
         }
       }
     },
+    "A downloaded language works offline and stays on this iPhone." : {
+
+    },
     "A fast browser that reads any page for you." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -889,9 +892,6 @@
         }
       }
     },
-    "Always translate English" : {
-
-    },
     "Answer" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1182,7 +1182,6 @@
 
     },
     "Block ads" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
