@@ -864,6 +864,8 @@ struct TranslateSelectionView: View {
 
     private func isPageLanguage(_ locale: TranslateLocale) -> Bool {
         guard let pageLanguageCode else { return false }
+        // Exact API locale match, so a Spanish page still offers es-MX and a Chinese page still offers the other script.
+        if let pageOnline = PageTranslationPlan.onlineCode(for: pageLanguageCode) { return pageOnline == locale.id }
         return Self.baseLanguage(locale.id) == Self.baseLanguage(pageLanguageCode)
     }
 
@@ -1019,6 +1021,12 @@ struct TranslateSelectionView: View {
                         .font(.ui(17))
                         .foregroundStyle(.primary)
                     Spacer()
+                    if String(localized: String.LocalizationValue(locale.name)) != locale.nativeName {
+                        Text(verbatim: locale.nativeName)
+                            .font(.ui(15))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                     if selected {
                         Image(systemName: "checkmark")
                             .font(.ui(16, weight: .semibold))
@@ -1343,28 +1351,56 @@ private struct TranslateLocale: Identifiable {
     let id: String
     let name: String
     let nativeName: String
+    /// Exactly the locales /api/v3/translate accepts (PageTranslationPlan.onlineLocales).
     static let supported = [
-        Self(id: "ar", name: "Arabic", nativeName: "العربية"),
         Self(id: "en", name: "English", nativeName: "English"),
+        Self(id: "es", name: "Spanish (Spain)", nativeName: "Español (España)"),
+        Self(id: "es-MX", name: "Spanish (Mexico)", nativeName: "Español (México)"),
+        Self(id: "pt", name: "Portuguese (Portugal)", nativeName: "Português (Portugal)"),
+        Self(id: "pt-BR", name: "Portuguese (Brazil)", nativeName: "Português (Brasil)"),
+        Self(id: "fr", name: "French", nativeName: "Français"),
+        Self(id: "it", name: "Italian", nativeName: "Italiano"),
+        Self(id: "ro", name: "Romanian", nativeName: "Română"),
+        Self(id: "de", name: "German", nativeName: "Deutsch"),
+        Self(id: "nl", name: "Dutch", nativeName: "Nederlands"),
+        Self(id: "sv", name: "Swedish", nativeName: "Svenska"),
+        Self(id: "da", name: "Danish", nativeName: "Dansk"),
+        Self(id: "nb", name: "Norwegian (Bokmål)", nativeName: "Norsk bokmål"),
+        Self(id: "ru", name: "Russian", nativeName: "Русский"),
+        Self(id: "uk", name: "Ukrainian", nativeName: "Українська"),
+        Self(id: "pl", name: "Polish", nativeName: "Polski"),
+        Self(id: "cs", name: "Czech", nativeName: "Čeština"),
+        Self(id: "el", name: "Greek", nativeName: "Ελληνικά"),
+        Self(id: "hu", name: "Hungarian", nativeName: "Magyar"),
+        Self(id: "fi", name: "Finnish", nativeName: "Suomi"),
+        Self(id: "ar", name: "Arabic (Modern Standard)", nativeName: "العربية"),
+        Self(id: "he", name: "Hebrew", nativeName: "עברית"),
+        Self(id: "fa", name: "Persian", nativeName: "فارسی"),
+        Self(id: "tr", name: "Turkish", nativeName: "Türkçe"),
+        Self(id: "kk", name: "Kazakh (Cyrillic)", nativeName: "Қазақ тілі"),
+        Self(id: "uz", name: "Uzbek (Latin)", nativeName: "Oʻzbekcha"),
+        Self(id: "hi", name: "Hindi", nativeName: "हिन्दी"),
+        Self(id: "bn", name: "Bengali", nativeName: "বাংলা"),
+        Self(id: "ur", name: "Urdu", nativeName: "اردو"),
+        Self(id: "pa", name: "Punjabi (Gurmukhi)", nativeName: "ਪੰਜਾਬੀ"),
+        Self(id: "mr", name: "Marathi", nativeName: "मराठी"),
+        Self(id: "gu", name: "Gujarati", nativeName: "ગુજરાતી"),
+        Self(id: "ta", name: "Tamil", nativeName: "தமிழ்"),
+        Self(id: "te", name: "Telugu", nativeName: "తెలుగు"),
         Self(id: "zh-Hans", name: "Chinese (Simplified)", nativeName: "简体中文"),
         Self(id: "zh-Hant", name: "Chinese (Traditional)", nativeName: "繁體中文"),
-        Self(id: "fr", name: "French", nativeName: "Français"),
-        Self(id: "de", name: "German", nativeName: "Deutsch"),
-        Self(id: "hi", name: "Hindi", nativeName: "हिन्दी"),
-        Self(id: "it", name: "Italian", nativeName: "Italiano"),
         Self(id: "ja", name: "Japanese", nativeName: "日本語"),
-        Self(id: "pt", name: "Portuguese", nativeName: "Português"),
-        Self(id: "ru", name: "Russian", nativeName: "Русский"),
-        Self(id: "es", name: "Spanish", nativeName: "Español"),
-        Self(id: "es-MX", name: "Spanish (Mexico)", nativeName: "Español (México)")
+        Self(id: "ko", name: "Korean", nativeName: "한국어"),
+        Self(id: "vi", name: "Vietnamese", nativeName: "Tiếng Việt"),
+        Self(id: "th", name: "Thai", nativeName: "ไทย"),
+        Self(id: "id", name: "Indonesian", nativeName: "Bahasa Indonesia"),
+        Self(id: "ms", name: "Malay", nativeName: "Bahasa Melayu"),
+        Self(id: "fil", name: "Filipino", nativeName: "Filipino"),
+        Self(id: "sw", name: "Swahili", nativeName: "Kiswahili")
     ]
     static var preferred: Self {
-        let preferred = Locale.preferredLanguages.first?.lowercased() ?? "en"
-        if preferred.hasPrefix("zh-hant") || preferred.hasPrefix("zh-tw") { return supported.first { $0.id == "zh-Hant" }! }
-        if preferred.hasPrefix("zh") { return supported.first { $0.id == "zh-Hans" }! }
-        if preferred.hasPrefix("es-mx") { return supported.first { $0.id == "es-MX" }! }
-        let primaryCode = preferred.split(separator: "-").first.map(String.init) ?? "en"
-        return supported.first { $0.id.lowercased() == primaryCode } ?? supported.first { $0.id == "en" }!
+        let code = PageTranslationPlan.onlineCode(for: Locale.preferredLanguages.first) ?? "en"
+        return supported.first { $0.id == code } ?? supported.first { $0.id == "en" }!
     }
 }
 

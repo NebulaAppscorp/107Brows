@@ -18,6 +18,9 @@
         }
       }
     },
+    "—" : {
+
+    },
     "·" : {
       "localizations" : {
         "en" : {
@@ -152,6 +155,23 @@
         }
       }
     },
+    "%@ — a browser that reads any page for you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — a browser that reads any page for you."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ —— 能为你阅读任何网页的浏览器。"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -239,6 +259,23 @@
         }
       }
     },
+    "%@ isn’t downloaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn’t downloaded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 尚未下载"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "localizations" : {
         "en" : {
@@ -251,6 +288,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ · %lld s left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@ · %lld s left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / %@ · 剩余 %lld 秒"
           }
         }
       }
@@ -301,6 +355,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个直接匹配项"
+          }
+        }
+      }
+    },
+    "%lld tabs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tab"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tabs"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 个标签页"
+                }
+              }
+            }
           }
         }
       }
@@ -479,6 +568,40 @@
         }
       }
     },
+    "Active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已激活"
+          }
+        }
+      }
+    },
+    "Active until %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active until %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有效期至 %@"
+          }
+        }
+      }
+    },
     "Active until Mar 12" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -492,6 +615,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有效期至 3 月 12 日"
+          }
+        }
+      }
+    },
+    "Ad blocking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad blocking"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "广告拦截"
           }
         }
       }
@@ -780,6 +920,23 @@
         }
       }
     },
+    "AI model: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI model: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 模型：%@"
+          }
+        }
+      }
+    },
     "AI needs a connection. The page itself stays available." : {
       "localizations" : {
         "en" : {
@@ -920,6 +1077,23 @@
         }
       }
     },
+    "Always translate %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always translate %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终翻译%@"
+          }
+        }
+      }
+    },
     "Answer" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -944,6 +1118,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回答未生成"
+          }
+        }
+      }
+    },
+    "App ID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App ID"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App ID"
           }
         }
       }
@@ -978,6 +1169,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apphud 用户 ID"
+          }
+        }
+      }
+    },
+    "Arabic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arabic"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阿拉伯语"
           }
         }
       }
@@ -1127,6 +1335,23 @@
         }
       }
     },
+    "Ask anything.\nExplore with AI." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask anything.\nExplore with AI."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随心提问。\n用 AI 探索。"
+          }
+        }
+      }
+    },
     "Ask anything…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1185,6 +1410,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "询问此网页"
+          }
+        }
+      }
+    },
+    "Ask: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提问：%@"
+          }
+        }
+      }
+    },
+    "Assistant is responding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant is responding"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手正在回复"
           }
         }
       }
@@ -1297,6 +1556,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拦截列表"
+          }
+        }
+      }
+    },
+    "Bookmark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "书签"
           }
         }
       }
@@ -1540,6 +1816,23 @@
         }
       }
     },
+    "Captions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字幕"
+          }
+        }
+      }
+    },
     "Chat" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1574,6 +1867,23 @@
         }
       }
     },
+    "Check your connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查网络连接"
+          }
+        }
+      }
+    },
     "Check your connection and try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1604,6 +1914,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查询翻译费用…"
+          }
+        }
+      }
+    },
+    "Chinese (Simplified)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese (Simplified)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简体中文"
+          }
+        }
+      }
+    },
+    "Chinese (Traditional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese (Traditional)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繁体中文"
           }
         }
       }
@@ -1957,6 +2301,23 @@
         }
       }
     },
+    "Close all %lld tabs?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close all %lld tabs?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要关闭全部 %lld 个标签页吗？"
+          }
+        }
+      }
+    },
     "Close all tabs" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1991,6 +2352,23 @@
         }
       }
     },
+    "Close Listen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Listen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭朗读"
+          }
+        }
+      }
+    },
     "Close tab" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2004,6 +2382,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭标签页"
+          }
+        }
+      }
+    },
+    "Close translation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close translation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭翻译"
+          }
+        }
+      }
+    },
+    "Close translation bar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close translation bar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭翻译栏"
           }
         }
       }
@@ -2747,6 +3159,23 @@
         }
       }
     },
+    "Desktop site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop site"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面版网站"
+          }
+        }
+      }
+    },
     "Dismiss menu" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2820,6 +3249,23 @@
         }
       }
     },
+    "Download language" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download language"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载语言"
+          }
+        }
+      }
+    },
     "Downloaded PDF files will show up here." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2850,6 +3296,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已下载的 PDF"
+          }
+        }
+      }
+    },
+    "Downloading language…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading language…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载语言…"
           }
         }
       }
@@ -2905,6 +3368,23 @@
         }
       }
     },
+    "End" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束"
+          }
+        }
+      }
+    },
     "End voice chat" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2918,6 +3398,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "结束语音聊天"
+          }
+        }
+      }
+    },
+    "English" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英语"
           }
         }
       }
@@ -3103,6 +3600,23 @@
         }
       }
     },
+    "Find answers, explore photos and understand pages faster." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find answers, explore photos and understand pages faster."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更快找到答案、探索照片、读懂网页。"
+          }
+        }
+      }
+    },
     "Find info on this page" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3110,6 +3624,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在此页面中查找信息"
+          }
+        }
+      }
+    },
+    "Find it by photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find it by photo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拍照即可查找"
           }
         }
       }
@@ -3231,6 +3762,40 @@
         }
       }
     },
+    "Forward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前进"
+          }
+        }
+      }
+    },
+    "French" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "French"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "法语"
+          }
+        }
+      }
+    },
     "From clipboard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3299,6 +3864,74 @@
         }
       }
     },
+    "German" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "German"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "德语"
+          }
+        }
+      }
+    },
+    "Get AI answers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get AI answers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取 AI 解答"
+          }
+        }
+      }
+    },
+    "Get answers whenever you need them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get answers whenever you need them."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时随地获得答案。"
+          }
+        }
+      }
+    },
+    "Get faster responses when it matters." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get faster responses when it matters."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关键时刻，响应更快。"
+          }
+        }
+      }
+    },
     "Get lifetime access" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3346,6 +3979,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升级到 Pro"
+          }
+        }
+      }
+    },
+    "Get to the important parts faster." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get to the important parts faster."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更快抓住重点。"
           }
         }
       }
@@ -3553,6 +4203,23 @@
         }
       }
     },
+    "Hindi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "印地语"
+          }
+        }
+      }
+    },
     "History" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3677,6 +4344,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HTTPS 基础 URL"
+          }
+        }
+      }
+    },
+    "I couldn’t get a response. %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I couldn’t get a response. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能获得回复。%@"
+          }
+        }
+      }
+    },
+    "I couldn’t verify any close product matches for this photo. Try a closer crop or add the brand or model if you know it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I couldn’t verify any close product matches for this photo. Try a closer crop or add the brand or model if you know it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能为这张照片确认相近的商品匹配。请尝试裁剪得更近一些，或补充品牌或型号。"
+          }
+        }
+      }
+    },
+    "Italian" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Italian"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "意大利语"
+          }
+        }
+      }
+    },
+    "Japanese" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Japanese"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日语"
           }
         }
       }
@@ -4211,6 +4946,23 @@
         }
       }
     },
+    "Mute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音"
+          }
+        }
+      }
+    },
     "N" : {
       "localizations" : {
         "en" : {
@@ -4586,6 +5338,23 @@
         }
       }
     },
+    "No translatable text found on this page." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No translatable text found on this page."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面没有可翻译的文本。"
+          }
+        }
+      }
+    },
     "No visual matches" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4649,6 +5418,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不准确"
+          }
+        }
+      }
+    },
+    "Not active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not active"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未激活"
           }
         }
       }
@@ -4750,6 +5536,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这里没有可读取的内容"
+          }
+        }
+      }
+    },
+    "of %@ tokens left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %@ tokens left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余代币（共 %@）"
           }
         }
       }
@@ -5127,6 +5930,23 @@
         }
       }
     },
+    "Paused · %@ of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused · %@ of %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停 · %@ / %@"
+          }
+        }
+      }
+    },
     "Pay once.\nKeep exploring." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5196,6 +6016,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "照片图库"
+          }
+        }
+      }
+    },
+    "Photo question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo question"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片提问"
           }
         }
       }
@@ -5367,6 +6204,40 @@
         }
       }
     },
+    "Play" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放"
+          }
+        }
+      }
+    },
+    "Playback speed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback speed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放速度"
+          }
+        }
+      }
+    },
     "Please wait…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5451,6 +6322,40 @@
         }
       }
     },
+    "Point your camera to identify or explore." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point your camera to identify or explore."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用相机对准，即可识别或探索。"
+          }
+        }
+      }
+    },
+    "Portuguese" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portuguese"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "葡萄牙语"
+          }
+        }
+      }
+    },
     "Preparing a response…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5481,6 +6386,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一个匹配项"
+          }
+        }
+      }
+    },
+    "Prices could not be loaded from StoreKit. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices could not be loaded from StoreKit. Please try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载价格，请重试。"
           }
         }
       }
@@ -5698,6 +6620,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "防护设置"
+          }
+        }
+      }
+    },
+    "Purchase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买"
           }
         }
       }
@@ -6204,6 +7143,23 @@
         }
       }
     },
+    "Restore original" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore original"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复原文"
+          }
+        }
+      }
+    },
     "Restore purchases" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6267,6 +7223,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重拍"
+          }
+        }
+      }
+    },
+    "Russian" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Russian"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "俄语"
           }
         }
       }
@@ -6704,6 +7677,23 @@
         }
       }
     },
+    "Select some text and try again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select some text and try again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择一些文本后重试"
+          }
+        }
+      }
+    },
     "Select text on the page first" : {
       "localizations" : {
         "en" : {
@@ -6733,6 +7723,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先选择网页上的文字。"
+          }
+        }
+      }
+    },
+    "Selected text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected text"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选文本"
           }
         }
       }
@@ -7001,6 +8008,57 @@
         }
       }
     },
+    "Source %lld: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source %lld: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源 %lld：%@"
+          }
+        }
+      }
+    },
+    "Spanish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spanish"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "西班牙语"
+          }
+        }
+      }
+    },
+    "Spanish (Mexico)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spanish (Mexico)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "西班牙语（墨西哥）"
+          }
+        }
+      }
+    },
     "Speak" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7195,6 +8253,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 \\(welcomeStepIndex + 1) 步，共 5 步"
+          }
+        }
+      }
+    },
+    "Step %lld of 5" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld of 5"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 步，共 5 步"
           }
         }
       }
@@ -7481,6 +8556,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "支持"
+          }
+        }
+      }
+    },
+    "Support contact is not available right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support contact is not available right now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法联系客服。"
           }
         }
       }
@@ -7923,6 +9015,23 @@
         }
       }
     },
+    "The purchase could not be verified." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The purchase could not be verified."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法验证此次购买。"
+          }
+        }
+      }
+    },
     "The text will be sent to our translation server. Estimated cost: %lld tokens. Continue?" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8102,6 +9211,23 @@
         }
       }
     },
+    "This page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面"
+          }
+        }
+      }
+    },
     "This page doesn’t contain readable text." : {
       "localizations" : {
         "en" : {
@@ -8131,6 +9257,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此页面没有可供 AI 读取的文本。"
+          }
+        }
+      }
+    },
+    "This page has no text to read" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page has no text to read"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面没有可朗读的文本"
           }
         }
       }
@@ -8203,6 +9346,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此次搜索不会保存到历史记录，网页内容也不会发送给 AI。"
+          }
+        }
+      }
+    },
+    "this site" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this site"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此网站"
           }
         }
       }
@@ -8316,6 +9476,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天"
+          }
+        }
+      }
+    },
+    "tokens left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tokens left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余代币"
           }
         }
       }
@@ -8663,6 +9840,23 @@
         }
       }
     },
+    "Understand any page in\nseconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understand any page in\nseconds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "几秒内读懂\n任何网页"
+          }
+        }
+      }
+    },
     "Understand any page in seconds" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8680,6 +9874,23 @@
         }
       }
     },
+    "Understand pages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understand pages"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读懂网页"
+          }
+        }
+      }
+    },
     "Unlimited answers and photo search" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8693,6 +9904,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无限回答和图片搜索"
+          }
+        }
+      }
+    },
+    "Unmute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unmute"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消静音"
           }
         }
       }
@@ -8795,6 +10023,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升级 Pro，解锁更多功能"
+          }
+        }
+      }
+    },
+    "Usage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用量"
           }
         }
       }
@@ -8968,6 +10213,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此设备目前无法使用语音输入。"
+          }
+        }
+      }
+    },
+    "Wait less" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "减少等待"
           }
         }
       }
@@ -9463,1261 +10725,580 @@
         }
       }
     },
-    "Understand any page in\nseconds" : {
+    "Spanish (Spain)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Understand any page in\nseconds"
+            "value" : "Spanish (Spain)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "几秒内读懂\n任何网页"
+            "value" : "西班牙语（西班牙）"
           }
         }
       }
     },
-    "Ask anything.\nExplore with AI." : {
+    "Portuguese (Portugal)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ask anything.\nExplore with AI."
+            "value" : "Portuguese (Portugal)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随心提问。\n用 AI 探索。"
+            "value" : "葡萄牙语（葡萄牙）"
           }
         }
       }
     },
-    "Find answers, explore photos and understand pages faster." : {
+    "Portuguese (Brazil)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find answers, explore photos and understand pages faster."
+            "value" : "Portuguese (Brazil)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更快找到答案、探索照片、读懂网页。"
+            "value" : "葡萄牙语（巴西）"
           }
         }
       }
     },
-    "Get AI answers" : {
+    "Romanian" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get AI answers"
+            "value" : "Romanian"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "获取 AI 解答"
+            "value" : "罗马尼亚语"
           }
         }
       }
     },
-    "Get answers whenever you need them." : {
+    "Dutch" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get answers whenever you need them."
+            "value" : "Dutch"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随时随地获得答案。"
+            "value" : "荷兰语"
           }
         }
       }
     },
-    "Find it by photo" : {
+    "Swedish" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find it by photo"
+            "value" : "Swedish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拍照即可查找"
+            "value" : "瑞典语"
           }
         }
       }
     },
-    "Point your camera to identify or explore." : {
+    "Danish" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Point your camera to identify or explore."
+            "value" : "Danish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用相机对准，即可识别或探索。"
+            "value" : "丹麦语"
           }
         }
       }
     },
-    "Understand pages" : {
+    "Norwegian (Bokmål)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Understand pages"
+            "value" : "Norwegian (Bokmål)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "读懂网页"
+            "value" : "挪威语（书面）"
           }
         }
       }
     },
-    "Get to the important parts faster." : {
+    "Ukrainian" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get to the important parts faster."
+            "value" : "Ukrainian"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更快抓住重点。"
+            "value" : "乌克兰语"
           }
         }
       }
     },
-    "Wait less" : {
+    "Polish" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wait less"
+            "value" : "Polish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "减少等待"
+            "value" : "波兰语"
           }
         }
       }
     },
-    "Get faster responses when it matters." : {
+    "Czech" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get faster responses when it matters."
+            "value" : "Czech"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关键时刻，响应更快。"
+            "value" : "捷克语"
           }
         }
       }
     },
-    "Always translate %@" : {
+    "Greek" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Always translate %@"
+            "value" : "Greek"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "始终翻译%@"
+            "value" : "希腊语"
           }
         }
       }
     },
-    "%@ isn’t downloaded" : {
+    "Hungarian" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ isn’t downloaded"
+            "value" : "Hungarian"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 尚未下载"
+            "value" : "匈牙利语"
           }
         }
       }
     },
-    "Download language" : {
+    "Finnish" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Download language"
+            "value" : "Finnish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载语言"
+            "value" : "芬兰语"
           }
         }
       }
     },
-    "Downloading language…" : {
+    "Arabic (Modern Standard)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Downloading language…"
+            "value" : "Arabic (Modern Standard)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在下载语言…"
+            "value" : "阿拉伯语（现代标准）"
           }
         }
       }
     },
-    "Desktop site" : {
+    "Hebrew" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desktop site"
+            "value" : "Hebrew"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "桌面版网站"
+            "value" : "希伯来语"
           }
         }
       }
     },
-    "Usage" : {
+    "Persian" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usage"
+            "value" : "Persian"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用量"
+            "value" : "波斯语"
           }
         }
       }
     },
-    "Not active" : {
+    "Turkish" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not active"
+            "value" : "Turkish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未激活"
+            "value" : "土耳其语"
           }
         }
       }
     },
-    "Active" : {
+    "Kazakh (Cyrillic)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active"
+            "value" : "Kazakh (Cyrillic)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已激活"
+            "value" : "哈萨克语（西里尔文）"
           }
         }
       }
     },
-    "Active until %@" : {
+    "Uzbek (Latin)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Active until %@"
+            "value" : "Uzbek (Latin)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有效期至 %@"
+            "value" : "乌兹别克语（拉丁文）"
           }
         }
       }
     },
-    "Purchase" : {
+    "Bengali" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Purchase"
+            "value" : "Bengali"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "购买"
+            "value" : "孟加拉语"
           }
         }
       }
     },
-    "Support contact is not available right now." : {
+    "Urdu" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Support contact is not available right now."
+            "value" : "Urdu"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暂时无法联系客服。"
+            "value" : "乌尔都语"
           }
         }
       }
     },
-    "Photo question" : {
+    "Punjabi (Gurmukhi)" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photo question"
+            "value" : "Punjabi (Gurmukhi)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照片提问"
+            "value" : "旁遮普语（古木基文）"
           }
         }
       }
     },
-    "Prices could not be loaded from StoreKit. Please try again." : {
+    "Marathi" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prices could not be loaded from StoreKit. Please try again."
+            "value" : "Marathi"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法加载价格，请重试。"
+            "value" : "马拉地语"
           }
         }
       }
     },
-    "The purchase could not be verified." : {
+    "Gujarati" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The purchase could not be verified."
+            "value" : "Gujarati"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法验证此次购买。"
+            "value" : "古吉拉特语"
           }
         }
       }
     },
-    "Assistant is responding" : {
+    "Tamil" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assistant is responding"
+            "value" : "Tamil"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "助手正在回复"
+            "value" : "泰米尔语"
           }
         }
       }
     },
-    "Unmute" : {
+    "Telugu" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unmute"
+            "value" : "Telugu"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消静音"
+            "value" : "泰卢固语"
           }
         }
       }
     },
-    "Mute" : {
+    "Korean" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mute"
+            "value" : "Korean"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "静音"
+            "value" : "韩语"
           }
         }
       }
     },
-    "Captions" : {
+    "Vietnamese" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Captions"
+            "value" : "Vietnamese"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字幕"
+            "value" : "越南语"
           }
         }
       }
     },
-    "End" : {
+    "Thai" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "End"
+            "value" : "Thai"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结束"
+            "value" : "泰语"
           }
         }
       }
     },
-    "Selected text" : {
+    "Indonesian" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selected text"
+            "value" : "Indonesian"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所选文本"
+            "value" : "印度尼西亚语"
           }
         }
       }
     },
-    "This page" : {
+    "Malay" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This page"
+            "value" : "Malay"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此页面"
+            "value" : "马来语"
           }
         }
       }
     },
-    "No translatable text found on this page." : {
+    "Filipino" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No translatable text found on this page."
+            "value" : "Filipino"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此页面没有可翻译的文本。"
+            "value" : "菲律宾语"
           }
         }
       }
     },
-    "Close translation" : {
+    "Swahili" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close translation"
+            "value" : "Swahili"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭翻译"
-          }
-        }
-      }
-    },
-    "Restore original" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore original"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "恢复原文"
-          }
-        }
-      }
-    },
-    "Check your connection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check your connection"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请检查网络连接"
-          }
-        }
-      }
-    },
-    "Arabic" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arabic"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "阿拉伯语"
-          }
-        }
-      }
-    },
-    "English" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "English"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "英语"
-          }
-        }
-      }
-    },
-    "Chinese (Simplified)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chinese (Simplified)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "简体中文"
-          }
-        }
-      }
-    },
-    "Chinese (Traditional)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chinese (Traditional)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "繁体中文"
-          }
-        }
-      }
-    },
-    "French" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "French"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "法语"
-          }
-        }
-      }
-    },
-    "German" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "German"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "德语"
-          }
-        }
-      }
-    },
-    "Hindi" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hindi"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "印地语"
-          }
-        }
-      }
-    },
-    "Italian" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Italian"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "意大利语"
-          }
-        }
-      }
-    },
-    "Japanese" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Japanese"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日语"
-          }
-        }
-      }
-    },
-    "Portuguese" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portuguese"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "葡萄牙语"
-          }
-        }
-      }
-    },
-    "Russian" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Russian"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "俄语"
-          }
-        }
-      }
-    },
-    "Spanish" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spanish"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "西班牙语"
-          }
-        }
-      }
-    },
-    "Spanish (Mexico)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spanish (Mexico)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "西班牙语（墨西哥）"
-          }
-        }
-      }
-    },
-    "Forward" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forward"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前进"
-          }
-        }
-      }
-    },
-    "Bookmark" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bookmark"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "书签"
-          }
-        }
-      }
-    },
-    "Play" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Play"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放"
-          }
-        }
-      }
-    },
-    "Playback speed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playback speed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放速度"
-          }
-        }
-      }
-    },
-    "Close Listen" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close Listen"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭朗读"
-          }
-        }
-      }
-    },
-    "Select some text and try again" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select some text and try again"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请选择一些文本后重试"
-          }
-        }
-      }
-    },
-    "This page has no text to read" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This page has no text to read"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此页面没有可朗读的文本"
-          }
-        }
-      }
-    },
-    "Close translation bar" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close translation bar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭翻译栏"
-          }
-        }
-      }
-    },
-    "Ad blocking" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ad blocking"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "广告拦截"
-          }
-        }
-      }
-    },
-    "I couldn’t verify any close product matches for this photo. Try a closer crop or add the brand or model if you know it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I couldn’t verify any close product matches for this photo. Try a closer crop or add the brand or model if you know it."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未能为这张照片确认相近的商品匹配。请尝试裁剪得更近一些，或补充品牌或型号。"
-          }
-        }
-      }
-    },
-    "%lld tabs" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld tab"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld tabs"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld 个标签页"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Close all %lld tabs?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close all %lld tabs?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要关闭全部 %lld 个标签页吗？"
-          }
-        }
-      }
-    },
-    "Step %lld of 5" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Step %lld of 5"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "第 %lld 步，共 5 步"
-          }
-        }
-      }
-    },
-    "AI model: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI model: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 模型：%@"
-          }
-        }
-      }
-    },
-    "Source %lld: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Source %lld: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "来源 %lld：%@"
-          }
-        }
-      }
-    },
-    "Ask: %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提问：%@"
-          }
-        }
-      }
-    },
-    "%@ — a browser that reads any page for you." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ — a browser that reads any page for you."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ —— 能为你阅读任何网页的浏览器。"
-          }
-        }
-      }
-    },
-    "Paused · %@ of %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused · %@ of %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已暂停 · %@ / %@"
-          }
-        }
-      }
-    },
-    "%@ of %@ · %lld s left" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ of %@ · %lld s left"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ / %@ · 剩余 %lld 秒"
-          }
-        }
-      }
-    },
-    "I couldn’t get a response. %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I couldn’t get a response. %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未能获得回复。%@"
-          }
-        }
-      }
-    },
-    "this site" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "this site"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此网站"
-          }
-        }
-      }
-    },
-    "App ID" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App ID"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App ID"
-          }
-        }
-      }
-    },
-    "tokens left" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tokens left"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剩余代币"
-          }
-        }
-      }
-    },
-    "of %@ tokens left" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of %@ tokens left"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剩余代币（共 %@）"
+            "value" : "斯瓦希里语"
           }
         }
       }

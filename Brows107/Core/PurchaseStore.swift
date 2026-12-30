@@ -24,6 +24,17 @@ import StoreKit
     private var storeKitFallback = false
     private var loadedPaywall: ApphudPaywall?
 
+    /// One row of the token store. The list comes from the Apphud placement right away;
+    /// `storeProduct` (price) is filled in once StoreKit answers for that SKU.
+    struct TokenPack: Identifiable, Equatable {
+        let id: String
+        let quantity: Int?
+        var storeProduct: Product?
+    }
+    var tokenPacks: [TokenPack] = []
+    var tokenPricesLoading = false
+    var chosenTokenPack: TokenPack? { tokenPacks.first { $0.id == pickedPlanID } }
+
     init(placementID: String = AppMetadata.apphudPaywallPlacementID) {
         self.placementID = placementID
     }
@@ -67,10 +78,45 @@ import StoreKit
         return cheapest.0.id
     }
 
-    func tokenQuantity(for product: Product) -> Int? {
-        let components = product.id.lowercased().split(separator: "_")
-        guard let index = components.firstIndex(where: { $0 == "tokens" || $0 == "token" }), components.indices.contains(index + 1), let value = Int(components[index + 1]), value > 0 else { return nil }
+    func tokenQuantity(for product: Product) -> Int? { tokenQuantity(forSKU: product.id) }
+
+    /// "tokens_200_1.99" → 200. Only the number right after "tokens_"/"token_" counts; the price suffix is ignored.
+    func tokenQuantity(forSKU sku: String) -> Int? {
+        guard let match = sku.lowercased().firstMatch(of: /tokens?[_.\-](\d+)/), let value = Int(match.1), value > 0 else { return nil }
         return value
+    }
+
+    /// Fallback while StoreKit has no product (not approved yet): "tokens_200_1.99" → "$1.99".
+    func fallbackTokenPrice(forSKU sku: String) -> String? {
+        guard let match = sku.lowercased().firstMatch(of: /tokens_\d+_(\d+(?:\.\d+)?)$/),
+            let amount = Decimal(string: String(match.1), locale: Locale(identifier: "en_US"))
+        else { return nil }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = Locale(identifier: "en_US")
+        formatter.currencyCode = "USD"
+        return formatter.string(from: amount as NSDecimalNumber)
+    }
+
+    /// StoreKit's localized price once loaded, otherwise the USD price from the SKU suffix.
+    func tokenPriceLabel(for pack: TokenPack) -> String? {
+        pack.storeProduct?.displayPrice ?? fallbackTokenPrice(forSKU: pack.id)
+    }
+
+    func tokenTitle(for pack: TokenPack) -> String {
+        if let quantity = pack.quantity { return String(format: String(localized: "%@ tokens"), quantity.formatted()) }
+        return pack.storeProduct.map { tokenTitle(for: $0) } ?? pack.id
+    }
+
+    /// Builds the visible rows from Apphud SKUs (sorted by token amount) and keeps any prices already loaded.
+    private func publishTokenPacks(skus: [String]) {
+        var seen = Set<String>()
+        tokenPacks = skus.filter { seen.insert($0).inserted }.map { sku in
+            TokenPack(id: sku, quantity: tokenQuantity(forSKU: sku), storeProduct: storeKitOffers.first { $0.id == sku })
+        }.sorted { ($0.quantity ?? Int.max, $0.id) < ($1.quantity ?? Int.max, $1.id) }
+        if chosenTokenPack == nil {
+            pickedPlanID = bestValueSKU ?? tokenPacks.last?.id ?? ""
+        }
     }
 
     func tokenTitle(for product: Product) -> String {
@@ -81,7 +127,7 @@ import StoreKit
     func selectAvailableDefault() {
         guard chosenProduct == nil else { return }
         if isTokenPlacement {
-            pickedPlanID = bestValueSKU ?? displayedProducts.last?.id ?? ""
+            pickedPlanID = bestValueSKU ?? displayedProducts.last?.id ?? tokenPacks.last?.id ?? ""
         } else {
             // Figma defaults: Weekly for week/year; Monthly for month/lifetime. Other combinations use actual available plans.
             let preferred = (pickedPlanID == "weekly" ? storeProduct(forPlanID: "weekly") : nil)
@@ -161,6 +207,8 @@ import StoreKit
         self.apphudProductBySKU = [:]
         storeKitFallback = false
         loadedPaywall = nil
+        tokenPacks = []
+        tokenPricesLoading = false
 
         let placementKey = placementID
         PaywallLog.fetchStarted(placementID: placementKey)
@@ -176,6 +224,14 @@ import StoreKit
         if displayedProducts.isEmpty, ApphudBootstrap.isRunningAlternateBundle || storeKitFallbackEligible {
             // suspends here 
             await loadFromStoreKitConfiguration()
+        }
+        if isTokenPlacement, tokenPacks.isEmpty, !displayedProducts.isEmpty {
+            publishTokenPacks(skus: displayedProducts.map(\.id))
+        }
+        if isTokenPlacement, !tokenPacks.isEmpty {
+            // Packs are listed even when StoreKit has no price yet; a purchase goes through Apphud.
+            if chosenTokenPack == nil { selectAvailableDefault() }
+            return
         }
         if displayedProducts.isEmpty {
             checkoutNotice = String(localized: "Plans are not available right now. Please try again later.")
@@ -224,9 +280,14 @@ extension PurchaseStore {
     private func loadFromApphud() async {
         let placementKey = placementID
         let placementBatch = await Apphud.placements()
-        let requested = placementBatch.first(where: {
+        var requested = placementBatch.first(where: {
             $0.identifier.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(placementKey) == .orderedSame
         })
+        if requested == nil, isTokenPlacement {
+            // Fallback: any placement whose paywall is the "Tokens" paywall.
+            requested = placementBatch.first { $0.paywall?.identifier.caseInsensitiveCompare(placementKey) == .orderedSame }
+            AppDiagnosticsLog.event("token-store placement \(placementKey) missing, paywall fallback=\(requested?.identifier ?? "nil")")
+        }
         let mayFallback = ["OnBoard", "Settings"].contains(placementKey)
         let resolvedPlacement = requested ?? (mayFallback ? placementBatch.first { $0.identifier.caseInsensitiveCompare(AppMetadata.apphudPaywallPlacementID) == .orderedSame } : nil)
         guard let resolvedPlacement else {
@@ -246,6 +307,13 @@ extension PurchaseStore {
         guard let resolvedPaywall, !resolvedPaywall.products.isEmpty else { return }
         self.loadedPaywall = resolvedPaywall
         Apphud.paywallShown(resolvedPaywall)
+        if isTokenPlacement {
+            apphudProductBySKU = Dictionary(resolvedPaywall.products.map { ($0.productId, $0) }, uniquingKeysWith: { first, _ in first })
+            publishTokenPacks(skus: apphudSKUList)
+            tokenPricesLoading = true
+            AppDiagnosticsLog.event("token-store packs from apphud placement=\(placementKey) skus=[\(apphudSKUList.joined(separator: ", "))] amounts=[\(tokenPacks.map { $0.quantity.map(String.init) ?? "?" }.joined(separator: ", "))]")
+        }
+        defer { tokenPricesLoading = false }
 
         var storeKitBatch: [Product] = []
         var apphudSKUMap: [String: ApphudProduct] = [:]
@@ -278,6 +346,24 @@ extension PurchaseStore {
         }
         apphudProductBySKU = apphudSKUMap
         storeKitOffers = storeKitBatch
+        if isTokenPlacement {
+            publishTokenPacks(skus: apphudSKUList)
+            for sku in apphudSKUList {
+                if let product = storeKitBatch.first(where: { $0.id == sku }) {
+                    AppDiagnosticsLog.event("token-store sk id=\(sku) loaded=true type=\(product.type) price=\(product.displayPrice)")
+                    if product.type != .consumable {
+                        AppDiagnosticsLog.failure("token-store sk id=\(sku) is \(product.type), expected consumable — check App Store Connect")
+                    }
+                } else {
+                    AppDiagnosticsLog.failure("token-store sk id=\(sku) loaded=false (StoreKit returned nothing)")
+                }
+            }
+            if storeKitBatch.isEmpty {
+                AppDiagnosticsLog.failure(
+                    "token-store StoreKit returned no products for [\(apphudSKUList.joined(separator: ", "))] — check App Store Connect status/metadata, Paid Apps agreement, sandbox storefront"
+                )
+            }
+        }
         let offerRows = storeKitBatch.map { (id: $0.id, price: $0.displayPrice) }
         PaywallLog.storeKitLoaded(
             source: storeKitFallback ? "apphud+storekit-fallback" : "apphud",
@@ -317,6 +403,12 @@ extension PurchaseStore {
     func commitPurchase() async {
         // skip when the input is unusable
         guard !busy else { return }
+        if isTokenPlacement, let pack = chosenTokenPack, let apphudProduct = apphudProductBySKU[pack.id],
+            !ApphudBootstrap.isRunningAlternateBundle
+        {
+            await purchaseTokenPack(pack, apphudProduct: apphudProduct)
+            return
+        }
         guard let chosenProduct else {
             checkoutNotice = String(localized: "Plans are not available right now. Please try again later.")
             return
@@ -382,6 +474,29 @@ extension PurchaseStore {
             self.checkoutNotice = String(localized: "The purchase could not be completed. Please try again.")
             PaywallLog.purchaseOutcome(success: false, detail: error.localizedDescription)
         } 
+    }
+
+    /// Consumable token pack through Apphud. Tokens are credited by the existing server flow
+    /// (Apphud → backend); the app only completes the purchase and closes the store.
+    private func purchaseTokenPack(_ pack: TokenPack, apphudProduct: ApphudProduct) async {
+        busy = true
+        purchaseCompleted = false
+        defer { busy = false }
+        AppDiagnosticsLog.event("token-store purchase start id=\(pack.id) skLoaded=\(pack.storeProduct != nil)")
+        PaywallLog.purchaseStarted(productID: pack.id, viaApphud: true)
+        let outcome = await Apphud.purchase(apphudProduct)
+        if outcome.success {
+            purchaseCompleted = true
+            entitlementActive = false
+            AppDiagnosticsLog.event("token-store purchase ok id=\(pack.id)")
+            PaywallLog.purchaseOutcome(success: true, detail: "apphud tokens \(pack.id)")
+            checkoutNotice = String(localized: "Tokens purchased.")
+        } else {
+            let detail = outcome.error?.localizedDescription ?? "cancelled"
+            AppDiagnosticsLog.failure("token-store purchase failed id=\(pack.id) error=\(detail)")
+            PaywallLog.purchaseOutcome(success: false, detail: detail)
+            if let error = outcome.error { checkoutNotice = error.localizedDescription }
+        }
     }
 
     // Restore purchases button.

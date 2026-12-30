@@ -387,7 +387,7 @@ struct TokenStoreView: View {
     @State private var legalSheet: LegalSheet?
 
     private var cta: String {
-        guard let product = purchase.chosenProduct, let quantity = purchase.tokenQuantity(for: product) else { return String(localized: "Buy tokens") }
+        guard let quantity = purchase.chosenTokenPack?.quantity else { return String(localized: "Buy tokens") }
         return String(format: String(localized: "Buy %@ tokens"), quantity.formatted())
     }
 
@@ -409,34 +409,42 @@ struct TokenStoreView: View {
                         Text("Buy a pack to keep asking.")
                             .font(.ui(15)).foregroundStyle(.secondary).padding(.top, 8)
                         VStack(spacing: 8) {
-                            if purchase.busy && purchase.displayedProducts.isEmpty {
+                            if purchase.busy && purchase.tokenPacks.isEmpty {
                                 ProgressView("Loading tokens…").frame(maxWidth: .infinity, minHeight: 140)
-                            } else if purchase.displayedProducts.isEmpty {
+                            } else if purchase.tokenPacks.isEmpty {
                                 VStack(spacing: 12) {
                                     ContentUnavailableView("Tokens unavailable", systemImage: "sparkles", description: Text("No token packs are available right now."))
                                     Button("Try again") { Task { await purchase.fetchProducts() } }
                                 }.frame(maxWidth: .infinity).padding(.vertical, 16)
                             } else {
-                                ForEach(purchase.displayedProducts, id: \.id) { product in
-                                    let selected = purchase.pickedPlanID == product.id
-                                    Button { purchase.pickedPlanID = product.id } label: {
+                                ForEach(purchase.tokenPacks) { pack in
+                                    let selected = purchase.pickedPlanID == pack.id
+                                    Button { purchase.pickedPlanID = pack.id } label: {
                                         HStack(spacing: 12) {
                                             ZStack {
                                                 Circle().fill(selected ? Palette.brandInk : Color(uiColor: .tertiarySystemFill))
                                                 if selected { Circle().fill(.white).frame(width: 8, height: 8) }
                                             }.frame(width: 22, height: 22)
-                                            Text(purchase.tokenTitle(for: product)).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                            Text(purchase.tokenTitle(for: pack)).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
                                             Spacer(minLength: 4)
-                                            if purchase.bestValueSKU == product.id {
+                                            if purchase.bestValueSKU == pack.id {
                                                 Text("Best value").font(.ui(10, weight: .semibold)).foregroundStyle(.white)
                                                     .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.brandInk, in: Capsule())
                                             }
-                                            Text(product.displayPrice).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                            if let price = pack.storeProduct?.displayPrice {
+                                                Text(price).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                            } else if purchase.tokenPricesLoading {
+                                                ProgressView().controlSize(.small)
+                                            } else if let fallback = purchase.tokenPriceLabel(for: pack) {
+                                                Text(verbatim: fallback).font(.ui(17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                            } else {
+                                                Text("—").font(.ui(17, weight: .semibold)).foregroundStyle(.secondary)
+                                            }
                                         }.foregroundStyle(.primary).padding(.horizontal, 16).frame(minHeight: 69)
                                             .background(selected ? Palette.brandWash : Palette.paywallUnselected, in: RoundedRectangle(cornerRadius: 20))
                                             .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(selected ? Palette.brandInk : Palette.paywallUnselectedStroke, lineWidth: selected ? 2 : 1))
                                     }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
-                                        .accessibilityIdentifier("tokens.product.\(product.id)")
+                                        .accessibilityIdentifier("tokens.product.\(pack.id)")
                                 }
                             }
                         }.padding(.top, 34)
@@ -450,8 +458,8 @@ struct TokenStoreView: View {
                     Button { Task { await purchase.commitPurchase() } } label: {
                         Text(purchase.busy ? String(localized: "Please wait…") : cta).font(.ui(17, weight: .semibold))
                             .foregroundStyle(.white).frame(maxWidth: .infinity).frame(minHeight: 52).background(.black, in: Capsule())
-                    }.buttonStyle(.plain).disabled(purchase.busy || purchase.chosenProduct == nil)
-                        .opacity(purchase.chosenProduct == nil ? 0.4 : 1).accessibilityIdentifier("tokens.purchase")
+                    }.buttonStyle(.plain).disabled(purchase.busy || purchase.chosenTokenPack == nil)
+                        .opacity(purchase.chosenTokenPack == nil ? 0.4 : 1).accessibilityIdentifier("tokens.purchase")
                     HStack(spacing: 6) {
                         Button("Privacy Policy") { if let url = AppMetadata.privacyPolicyLink { legalSheet = LegalSheet(sheetHeading: String(localized: "Privacy Policy"), policyURL: url) } }
                         Text("·")
@@ -477,7 +485,7 @@ struct TokenStoreView: View {
             }
         .onChange(of: purchase.purchaseCompleted) { _, completed in if completed { dismiss() } }
         .alert("Purchase", isPresented: Binding(
-            get: { purchase.checkoutNotice != nil && !purchase.displayedProducts.isEmpty }, set: { if !$0 { purchase.checkoutNotice = nil } })) {
+            get: { purchase.checkoutNotice != nil && !purchase.tokenPacks.isEmpty }, set: { if !$0 { purchase.checkoutNotice = nil } })) {
             Button("OK", role: .cancel) { purchase.checkoutNotice = nil }
         } message: { Text(purchase.checkoutNotice ?? "") }
         .sheet(item: $legalSheet) { item in LegalWebSheet(sheetHeading: item.sheetHeading, policyURL: item.policyURL) }

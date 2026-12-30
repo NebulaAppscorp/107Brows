@@ -617,7 +617,8 @@ actor AIClient: AIService {
 /// The published translate endpoint accepts one string per POST, not an array.
 /// Preserve exact node order, deduplicate identical text, and keep surrounding spaces outside the translation.
 struct PageTranslationPlan: Sendable {
-    static let onlineLocales: Set<String> = ["en", "zh-Hans", "zh-Hant", "ru", "es", "es-MX", "pt"]
+    /// Target/source locales accepted by /api/v3/translate (44 codes, sent exactly as listed).
+    static let onlineLocales: Set<String> = ["en", "es", "es-MX", "pt", "pt-BR", "fr", "it", "ro", "de", "nl", "sv", "da", "nb", "ru", "uk", "pl", "cs", "el", "hu", "fi", "ar", "he", "fa", "tr", "kk", "uz", "hi", "bn", "ur", "pa", "mr", "gu", "ta", "te", "zh-Hans", "zh-Hant", "ja", "ko", "vi", "th", "id", "ms", "fil", "sw"]
     let originals: [String]
     let uniqueTexts: [String]
 
@@ -644,11 +645,32 @@ struct PageTranslationPlan: Sendable {
     }
 
     static func supportedSource(_ language: String?) -> String? {
-        guard let language else { return nil }
-        if onlineLocales.contains(language) { return language }
         // Do not guess unsupported languages. A missing source lets the backend detect it.
-        if language == "zh" { return nil }
-        return nil
+        onlineCode(for: language)
+    }
+
+    /// Maps a BCP-47 / NLLanguage code (zh, zh-TW, no, pt-PT, iw, tl …) to one of `onlineLocales`, or nil.
+    static func onlineCode(for language: String?) -> String? {
+        guard let raw = language?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        if onlineLocales.contains(raw) { return raw }
+        let code = raw.lowercased().replacingOccurrences(of: "_", with: "-")
+        let parts = code.split(separator: "-").map(String.init)
+        let base = parts.first ?? code
+        let rest = Set(parts.dropFirst())
+        switch base {
+        case "zh":
+            return rest.contains("hant") || !rest.isDisjoint(with: ["tw", "hk", "mo"]) ? "zh-Hant" : "zh-Hans"
+        case "es":
+            return !rest.isDisjoint(with: ["mx", "419"]) ? "es-MX" : "es"
+        case "pt":
+            return rest.contains("br") ? "pt-BR" : "pt"
+        case "nb", "no": return "nb"
+        case "iw": return "he"
+        case "in": return "id"
+        case "tl", "fil": return "fil"
+        default:
+            return onlineLocales.contains(base) ? base : nil
+        }
     }
 }
 
