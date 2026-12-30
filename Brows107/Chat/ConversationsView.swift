@@ -28,9 +28,9 @@ struct ConversationsView: View {
         for chat in matchingThreads {
             let headingText =
                 dayCalendar.isDateInToday(chat.threadStamp)
-                ? "Today"
+                ? String(localized: "Today")
                 : dayCalendar.isDateInYesterday(chat.threadStamp)
-                    ? "Yesterday" : chat.threadStamp.formatted(date: .abbreviated, time: .omitted)
+                    ? String(localized: "Yesterday") : chat.threadStamp.formatted(date: .abbreviated, time: .omitted)
             if let index = result.firstIndex(where: { $0.headingText == headingText }) {
                 result[index].items.append(chat)
             } else {
@@ -44,7 +44,7 @@ struct ConversationsView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(groups.enumerated()), id: \.element.headingText) { index, group in
-                        Text(group.headingText)
+                        Text(LocalizedStringKey(group.headingText))
                             .font(.ui(13, weight: .semibold))
                             .tracking(-0.08)
                             .foregroundStyle(Color(uiColor: .tertiaryLabel))

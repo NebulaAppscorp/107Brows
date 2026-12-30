@@ -372,7 +372,7 @@ extension AddressSearchView {
                 Button(action: submit) {
                     HStack(spacing: 8) {
                         rowIcon(ask ? "sparkle" : "magnifyingglass")
-                        Text(ask ? "Ask: \(draftText)" : draftText)
+                        Text(ask ? String(localized: "Ask: \(draftText)") : draftText)
                             .font(.ui(17))
                             .browsExactLineHeight(22)
                             .foregroundStyle(.primary)

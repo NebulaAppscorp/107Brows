@@ -53,13 +53,20 @@ struct ShellBackdrop: View {
 
     var body: some View {
         let assetName = vault.incognito ? "top_glow_private" : AssetCatalog.topGlow
+        // The chat home ("How can I help?") shares the browser home glow; a running conversation sits on the plain canvas.
+        let chatHasTurns = vault.chromePane == 1 && vault.currentThread?.threadTurns.isEmpty == false
         if vault.incognito {
             // Figma 4287:38598 / 4287:38728: private backdrop is navy #060B16 with blue blobs.
             PrivateHomeBackdrop()
-        } else if vault.chromePane == 1 {
-            Palette.canvasView.ignoresSafeArea()
         } else if vault.prefersLightBackdropArt(systemScheme: interfaceScheme) {
-            TopGlowBackdrop(assetName: assetName)
+            ZStack {
+                Palette.canvasView.ignoresSafeArea()
+                // Kept alive and faded (not swapped) so the Browser/Chat switch never re-decodes or jumps.
+                TopGlowBackdrop(assetName: assetName).opacity(chatHasTurns ? 0 : 1)
+            }
+            .animation(.smooth(duration: 0.25), value: chatHasTurns)
+        } else if chatHasTurns {
+            Palette.canvasView.ignoresSafeArea()
         } else {
             BrowserHomeBackdrop()
         }

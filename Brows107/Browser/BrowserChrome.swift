@@ -234,7 +234,7 @@ struct HamburgerGlassButton: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(a11yTitle)
+        .accessibilityLabel(LocalizedStringKey(a11yTitle))
     }
 }
 

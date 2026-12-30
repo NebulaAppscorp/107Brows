@@ -644,7 +644,7 @@ extension PhotoSearchView {
                 .browsGlassCircle()
         } 
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(LocalizedStringKey(label))
     }
 
     // camera background

@@ -64,7 +64,7 @@ extension PageLoadError {
     static func mapURLError(_ error: Error, url linkURL: URL?) -> PageLoadError {
         let faultCode = (error as NSError).code
         let navHost = linkURL?.host?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let siteCaption = (navHost?.isEmpty == false) ? navHost! : "this site"
+        let siteCaption = (navHost?.isEmpty == false) ? navHost! : String(localized: "this site")
         switch faultCode {
         case NSURLErrorNotConnectedToInternet,
             NSURLErrorNetworkConnectionLost,

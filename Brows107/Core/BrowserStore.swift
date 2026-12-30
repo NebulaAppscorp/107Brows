@@ -431,7 +431,7 @@ extension BrowserStore {
         let composerPlainText = composerDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !composerPlainText.isEmpty || attachedPhoto != nil, !assistantBusy else { return }  
         guard !incognito else {
-            bannerText = "AI is off in private tabs."
+            bannerText = String(localized: "AI is off in private tabs.")
             return
         }
         guard composerPlainText.count <= 8000 else {
@@ -450,7 +450,7 @@ extension BrowserStore {
             if activeThreadKey == nil {
                 // new thread
                 let newThread = Conversation(
-                    threadTitle: composerPlainText.isEmpty ? "Photo question" : String(composerPlainText.prefix(70)))
+                    threadTitle: composerPlainText.isEmpty ? String(localized: "Photo question") : String(composerPlainText.prefix(70)))
                 aiThreads.insert(newThread, at: 0)
                 activeThreadKey = newThread.id
             }
@@ -511,7 +511,7 @@ extension BrowserStore {
                 if (error as? APIError) == .balance { presentTokenPaywall() }
                 aiThreads[currentIndex].threadTurns.append(
                     ChatMessage(
-                        messageBody: "I couldn’t get a response. \(error.localizedDescription)",
+                        messageBody: String(localized: "I couldn’t get a response. \(error.localizedDescription)"),
                         fromVisitor: false
                     ))
                 flushSnapshot()
@@ -627,7 +627,7 @@ extension BrowserStore {
                 if (error as? APIError) == .balance { presentTokenPaywall() }
                 aiThreads[currentIndex].threadTurns.append(
                     ChatMessage(
-                        messageBody: "I couldn’t get a response. \(error.localizedDescription)",
+                        messageBody: String(localized: "I couldn’t get a response. \(error.localizedDescription)"),
                         fromVisitor: false
                     ))
                 flushSnapshot()
@@ -679,7 +679,7 @@ extension BrowserStore {
             guard let apphudID = try? await ApphudBootstrap.currentUserID(),
                 let linkURL = AppMetadata.supportMailtoURL(apphudUserID: apphudID)
             else {
-                bannerText = "Support contact is not available right now."
+                bannerText = String(localized: "Support contact is not available right now.")
                 return
             }
             // Suspends here

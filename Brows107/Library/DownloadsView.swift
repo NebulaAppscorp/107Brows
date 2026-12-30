@@ -74,9 +74,13 @@ struct DownloadsView: View {
                 Palette.canvasView.ignoresSafeArea()
                 if items.isEmpty {
                     VStack(spacing: 0) {
-                        Image("downloads_empty")
-                            .resizable()
-                            .frame(width: 64, height: 64)
+                        // Same brand-blue badge as the "No recent pages" empty state (the old bitmap was green).
+                        ZStack {
+                            Circle().fill(Palette.brandWash).frame(width: 64, height: 64)
+                            Image(systemName: pdfOnly ? "doc.richtext" : "arrow.down.circle")
+                                .font(.ui(28, weight: .regular))
+                                .foregroundStyle(Palette.brandInk)
+                        }
                         Text(LocalizedStringKey(pdfOnly ? "No PDF downloads" : "No downloads"))
                             .font(.ui(17, weight: .semibold))
                             .foregroundStyle(.primary)
@@ -94,7 +98,7 @@ struct DownloadsView: View {
                         VStack(alignment: .leading, spacing: 22) {
                             ForEach(groups, id: \.headingText) { group in
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(group.headingText)
+                                    Text(LocalizedStringKey(group.headingText))
                                         .font(.ui(13))
                                         .foregroundStyle(.tertiary)
                                         .frame(height: 18)

@@ -462,7 +462,7 @@ extension BrowserRootView {
                                 Text("Connection is secure").font(.ui(11)).foregroundStyle(.secondary)
                             }
                         } else if let headingText = vault.currentTab?.pageTitle, vault.currentTab?.pageURL != nil {
-                            Text(headingText).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(LocalizedStringKey(headingText)).font(.ui(11)).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)

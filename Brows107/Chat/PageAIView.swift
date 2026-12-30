@@ -602,7 +602,7 @@ extension PageAIView {
     /// Saves the page answer as a chat thread (once per page) and opens it in Chat.
     private func continueInChat() {
         guard !vault.incognito else {
-            vault.bannerText = "AI is off in private tabs."
+            vault.bannerText = String(localized: "AI is off in private tabs.")
             return
         }
         let thread: Conversation
@@ -724,7 +724,7 @@ extension PageAIView {
         let snippet = await webLane.selectedText()
         guard !snippet.isEmpty else {
             selectedPassage = nil
-            self.vault.bannerText = "Select text on the page first."
+            self.vault.bannerText = String(localized: "Select text on the page first.")
             return
         }  
         selectedPassage = snippet
@@ -735,7 +735,7 @@ extension PageAIView {
     // Sends the quick action and moves to the generating state.
     private func runPageAIAction(_ action: String) {
         guard !vault.incognito else {
-            vault.bannerText = "Page AI isn’t available in private mode."
+            vault.bannerText = String(localized: "Page AI isn’t available in private mode.")
             return
         }
         guard assistStage != .generating else { return }
@@ -745,11 +745,11 @@ extension PageAIView {
         assistWorkUnit = Task {
             guard await vault.requireServerSubscription(), !Task.isCancelled else { return }
             if vault.launchScenario == nil, !pageTextPrimed {
-                vault.bannerText = "Still reading the page — try again in a second."
+                vault.bannerText = String(localized: "Still reading the page — try again in a second.")
                 return
             }
             guard vault.launchScenario != nil || !harvestedPageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                vault.bannerText = "Couldn’t find any text to read on this page."
+                vault.bannerText = String(localized: "Couldn’t find any text to read on this page.")
                 return
             }
             if vault.launchScenario != "ai-offline", vault.launchScenario != "gen-offline", LinkPulse.singleton.linkSevered {

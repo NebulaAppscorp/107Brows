@@ -9,13 +9,21 @@ import ApphudSDK
 import StoreKit
 
 enum ProEntitlement {
-    /// TEMP: subscription check is off for testing. Set to false before release.
-    static let bypassSubscriptionCheck = true
+    /// Pro comes only from an active Apphud subscription or a verified StoreKit purchase.
+    /// QA escape hatch: a Debug build skips the check only with the explicit launch argument
+    /// `-bypass-pro-check`. Release builds never skip it.
+    static var bypassSubscriptionCheck: Bool {
+        #if DEBUG
+            return ProcessInfo.processInfo.arguments.contains("-bypass-pro-check")
+        #else
+            return false
+        #endif
+    }
 
     @MainActor
     static func isSubscribed() async -> Bool {
         if bypassSubscriptionCheck {
-            AppDiagnosticsLog.event("entitlement bypassed (bypassSubscriptionCheck=true)")
+            AppDiagnosticsLog.event("entitlement bypassed (launch arg -bypass-pro-check)")
             return true
         }
         let bundleID = Bundle.main.bundleIdentifier ?? "unknown"

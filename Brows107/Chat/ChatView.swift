@@ -594,7 +594,7 @@ private struct VoiceChatView: View {
                         .padding(.top, 4)
                 case .failed(let reason):
                     Text("Voice chat paused").font(.ui(22, weight: .semibold))
-                    Text(reason).font(.ui(15)).foregroundStyle(secondaryText).multilineTextAlignment(.center)
+                    Text(LocalizedStringKey(reason)).font(.ui(15)).foregroundStyle(secondaryText).multilineTextAlignment(.center)
                 case .ended:
                     Text("Voice chat ended").font(.ui(22, weight: .semibold))
                     Text("Your conversation has been saved.").font(.ui(15)).foregroundStyle(secondaryText)
@@ -657,7 +657,7 @@ private struct VoiceChatView: View {
                     .shadow(color: Color(red: 0, green: 0x1A / 255, blue: 0x4D / 255).opacity(0.10), radius: 8, y: 4)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(title)
+            .accessibilityLabel(LocalizedStringKey(title))
             Text(LocalizedStringKey(title)).font(.ui(12)).foregroundStyle(secondaryText)
         }
         .frame(width: 88)
@@ -878,7 +878,7 @@ extension ChatBubble {
     // Action button
     private func actionButton(_ headingText: String, iconName: String, action: @escaping () -> Void) -> some View {
         // plain button, styling comes from the modifiers
-        Button(headingText, systemImage: iconName, action: action)
+        Button(LocalizedStringKey(headingText), systemImage: iconName, action: action)
             .labelStyle(.iconOnly)
             .font(.ui(14))
             .foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -893,7 +893,7 @@ extension ChatBubble {
             .foregroundStyle(Color(uiColor: .secondaryLabel))
             .frame(width: 36, height: 36)
             .background(Palette.raisedFill, in: Circle())
-            .accessibilityLabel(headingText)
+            .accessibilityLabel(LocalizedStringKey(headingText))
     }
 }
 

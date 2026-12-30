@@ -24,9 +24,9 @@ enum AppMetadata {
 
     static var shareBlurb: String {
         if let linkURL = appStoreListingURL?.absoluteString {
-            return "\(marketingTitle) — a browser that reads any page for you.\n\(linkURL)"
+            return String(localized: "\(marketingTitle) — a browser that reads any page for you.") + "\n\(linkURL)"
         }
-        return "\(marketingTitle) — a browser that reads any page for you."
+        return String(localized: "\(marketingTitle) — a browser that reads any page for you.")
     }
 
     static var appStoreReviewListingURL: URL? {

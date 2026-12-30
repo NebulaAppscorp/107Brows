@@ -361,7 +361,7 @@ struct IconButton: View {
     let iconName: String
     let action: () -> Void
     var body: some View {
-        Button(headingText, systemImage: iconName, action: action)
+        Button(LocalizedStringKey(headingText), systemImage: iconName, action: action)
             .labelStyle(.iconOnly)
             .browsGlassButtonStyle()
             .buttonBorderShape(.circle)
@@ -401,7 +401,7 @@ struct NoticeBlock: View {
     var action: (() -> Void)?
     var body: some View {
         ContentUnavailableView {
-            Label(headingText, systemImage: iconName)
+            Label(LocalizedStringKey(headingText), systemImage: iconName)
         } description: {
             Text(LocalizedStringKey(description))
         } actions: {

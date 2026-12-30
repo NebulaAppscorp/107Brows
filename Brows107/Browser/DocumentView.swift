@@ -361,7 +361,7 @@ extension DocumentView {
         // Fixed size from the design
         .frame(width: barControl, height: barControl)
         .overlay(Circle().stroke(Color.primary.opacity(0.22), lineWidth: 1))
-        .accessibilityLabel(label)
+        .accessibilityLabel(LocalizedStringKey(label))
         .disabled(!interactive)
     }
     // fixture document

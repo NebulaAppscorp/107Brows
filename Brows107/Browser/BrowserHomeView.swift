@@ -171,7 +171,7 @@ struct BrowserHomeView: View {
                                 .frame(width: 34, height: 34)
                                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                         }
-                        Text(site.headingText) 
+                        Text(LocalizedStringKey(site.headingText)) 
                             .font(.ui(12))
                             .foregroundStyle(vault.incognito ? Palette.rgb(0xEBEBF5).opacity(0.7) : .secondary)
                             .frame(width: 60, height: 16)
@@ -232,7 +232,7 @@ struct BrowserHomeView: View {
                                         Text(
                                             (page.pageURL.host ?? "") + " · "
                                                 + (vault.launchScenario != nil
-                                                    ? ["Visited 2 hours ago", "Visited yesterday", "Visited 3 days ago"][index]
+                                                    ? [String(localized: "Visited 2 hours ago"), String(localized: "Visited yesterday"), String(localized: "Visited 3 days ago")][index]
                                                     : page.recordedAt.formatted(.relative(presentation: .named)))
                                         ).font(.ui(15)).foregroundStyle(.tertiary).lineLimit(1)
                                     }

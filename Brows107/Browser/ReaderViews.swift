@@ -30,7 +30,7 @@ struct ReaderChromeView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(headingText.isEmpty ? "Reader" : headingText)
+                    Text(headingText.isEmpty ? String(localized: "Reader") : headingText)
                         .font(.ui(30, weight: .semibold))
                         .tracking(-0.45)
                         .lineSpacing(6)

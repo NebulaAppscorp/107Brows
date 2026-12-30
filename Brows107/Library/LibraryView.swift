@@ -17,7 +17,7 @@ struct DestructiveMenuLabel: View {
         HStack(spacing: 4) {
             Image(systemName: iconName)
                 .symbolRenderingMode(.monochrome)
-            Text(headingText)
+            Text(LocalizedStringKey(headingText))
         }
         .foregroundStyle(Color.red)
     }
@@ -51,7 +51,7 @@ struct TabsView: View {
     private let columnSpacing: CGFloat = 14
     private let masonryGap: CGFloat = 20
     private let placeholderGradients: [[Color]] = [
-        [Palette.rgb(0xE0EDE5), Palette.rgb(0xA8CCBA)],
+        [Palette.rgb(0xE6F1FF), Palette.rgb(0xA9CCFF)],  // brand blue (was off-brand green)
         [Palette.rgb(0xDEE5F7), Palette.rgb(0xB2C2EB)],
         [Palette.rgb(0xFAEBDB), Palette.rgb(0xF0C99E)],
         [Palette.rgb(0xF0F0F2), Palette.rgb(0xCCD1D9)],
@@ -258,7 +258,7 @@ extension TabsView {
             .frame(width: tabCardWidth, height: tabThumbHeight)
             HStack(spacing: 6) {
                 TabHostIcon(linkURL: browserTab.pageURL)
-                Text(browserTab.pageTitle).font(.ui(15, weight: .semibold)).tracking(-0.23).foregroundStyle(.primary)
+                Text(browserTab.pageTitle == "New Tab" ? String(localized: "New Tab") : browserTab.pageTitle).font(.ui(15, weight: .semibold)).tracking(-0.23).foregroundStyle(.primary)
                     .lineLimit(1)
             }
             .padding(.horizontal, 2)
@@ -306,7 +306,8 @@ struct TabPreviewCard: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: gradients[index % gradients.count],
+                        // An empty "New Tab" card always uses the brand blue wash.
+                        colors: browserTab.pageURL == nil ? gradients[0] : gradients[index % gradients.count],
                         startPoint: UnitPoint(x: 0.044, y: 0.249),
                         endPoint: UnitPoint(x: 0.948, y: 0.747)
                     ))
@@ -466,7 +467,7 @@ struct LibraryView: View {
                             }
                             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(group.headingText).font(.ui(13)).foregroundStyle(.tertiary).frame(height: 18)
+                                    Text(LocalizedStringKey(group.headingText)).font(.ui(13)).foregroundStyle(.tertiary).frame(height: 18)
                                         .padding(.horizontal, 20)
                                     VStack(spacing: 0) {
                                         ForEach(Array(group.shelfEntries.enumerated()), id: \.element.id) { index, shelfEntry in

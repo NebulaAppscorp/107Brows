@@ -48,7 +48,7 @@ struct EditBookmarkView: View {
                                 .font(.ui(17))
                                 .foregroundStyle(.primary)
                             Spacer(minLength: 8)
-                            Text(shelfDraft.isEmpty ? "None" : shelfDraft)
+                            Text(shelfDraft.isEmpty ? String(localized: "None") : shelfDraft)
                                 .font(.ui(17))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)

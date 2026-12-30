@@ -278,13 +278,13 @@ struct DownloadItem: Identifiable, Codable, Equatable, Sendable {
     // «1.2 MB of 2.4 MB» style line under the file name.
     func statusSubtitle() -> String {
         if transferPaused, let received = bytesReceivedDisplay, let total = bytesTotalDisplay {
-            return "Paused · \(received) of \(total)"
+            return String(localized: "Paused · \(received) of \(total)")
         }
         if downloadInFlight, let received = bytesReceivedDisplay, let total = bytesTotalDisplay {
             if let eta = etaSeconds {
-                return "\(received) of \(total) · \(eta) s left"
+                return String(localized: "\(received) of \(total) · \(eta) s left")
             }
-            return "\(received) of \(total)"
+            return String(localized: "\(received) of \(total)")
         }
         return byteSizeLabel
     }

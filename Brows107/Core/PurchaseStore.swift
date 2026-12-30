@@ -178,7 +178,7 @@ import StoreKit
             await loadFromStoreKitConfiguration()
         }
         if displayedProducts.isEmpty {
-            checkoutNotice = "Plans are not available right now. Please try again later."
+            checkoutNotice = String(localized: "Plans are not available right now. Please try again later.")
             PaywallLog.emit(.warning, "fetch finished with zero eligible offers placement=\(placementKey)")
         } else {
             selectAvailableDefault()
@@ -308,7 +308,7 @@ extension PurchaseStore {
                 offers: storeKitOffers.map { (id: $0.id, price: $0.displayPrice) }
             )
         } catch {
-            self.checkoutNotice = "Prices could not be loaded from StoreKit. Please try again."
+            self.checkoutNotice = String(localized: "Prices could not be loaded from StoreKit. Please try again.")
             PaywallLog.emit(.failure, "storekit-config \(error.localizedDescription)")
         }
     }
@@ -318,7 +318,7 @@ extension PurchaseStore {
         // skip when the input is unusable
         guard !busy else { return }
         guard let chosenProduct else {
-            checkoutNotice = "Plans are not available right now. Please try again later."
+            checkoutNotice = String(localized: "Plans are not available right now. Please try again later.")
             return
         }
         AppDiagnosticsLog.event(
@@ -342,8 +342,8 @@ extension PurchaseStore {
                     entitlementActive = await ProEntitlement.isSubscribed()
                 }
                 PaywallLog.purchaseOutcome(success: entitlementActive, detail: "apphud entitlement=\(entitlementActive)")
-                if chosenProduct.type == .consumable { checkoutNotice = "Tokens purchased." }
-                else if !entitlementActive { checkoutNotice = "Your purchase is being confirmed. Try Restore if needed." }
+                if chosenProduct.type == .consumable { checkoutNotice = String(localized: "Tokens purchased.") }
+                else if !entitlementActive { checkoutNotice = String(localized: "Your purchase is being confirmed. Try Restore if needed.") }
             } else if let purchaseError = apphudOutcome.error {
                 checkoutNotice = purchaseError.localizedDescription
                 PaywallLog.purchaseOutcome(success: false, detail: purchaseError.localizedDescription)
@@ -366,12 +366,12 @@ extension PurchaseStore {
                     AppDiagnosticsLog.event("purchase entitlement-after-transaction active=\(entitlementNow)")
                     PaywallLog.purchaseOutcome(success: true, detail: "storekit verified")
                 } else {
-                    checkoutNotice = "The purchase could not be verified."
+                    checkoutNotice = String(localized: "The purchase could not be verified.")
                     PaywallLog.purchaseOutcome(success: false, detail: "storekit unverified")
                 } 
             // When pending
             case .pending:
-                checkoutNotice = "Your purchase is pending approval."
+                checkoutNotice = String(localized: "Your purchase is pending approval.")
                 PaywallLog.emit(.info, "purchase pending")
             case .userCancelled:
                 PaywallLog.emit(.info, "purchase cancelled")
@@ -379,7 +379,7 @@ extension PurchaseStore {
                 break
             }
         } catch {
-            self.checkoutNotice = "The purchase could not be completed. Please try again."
+            self.checkoutNotice = String(localized: "The purchase could not be completed. Please try again.")
             PaywallLog.purchaseOutcome(success: false, detail: error.localizedDescription)
         } 
     }
@@ -403,10 +403,10 @@ extension PurchaseStore {
                 PaywallLog.restoreOutcome(active: true, detail: "entitlement found")
                 return
             }
-            checkoutNotice = "No active subscription was found."
+            checkoutNotice = String(localized: "No active subscription was found.")
             PaywallLog.restoreOutcome(active: false, detail: "no subscription")
         } catch {
-            self.checkoutNotice = "Purchases could not be restored. Please try again."
+            self.checkoutNotice = String(localized: "Purchases could not be restored. Please try again.")
             PaywallLog.restoreOutcome(active: false, detail: error.localizedDescription)
         }
     }
